@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple RDMA over Thunderbolt 5 — The Definitive Report (July 2026)</title>
+<style>
+:root{
+  color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.10);
+  --series-1:#2a78d6; --series-2:#008300;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b; --good-text:#006300;
+  --accent:#2a78d6; --accent-wash:rgba(42,120,214,.08);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
+    --series-1:#3987e5; --series-2:#008300;
+    --good-text:#0ca30c; --accent:#3987e5; --accent-wash:rgba(57,135,229,.12);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
+  --series-1:#3987e5; --series-2:#008300;
+  --good-text:#0ca30c; --accent:#3987e5; --accent-wash:rgba(57,135,229,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px 96px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:34px;line-height:1.2;margin:.2em 0 .3em;letter-spacing:-.02em}
+h2{font-size:25px;line-height:1.25;margin:2.4em 0 .5em;letter-spacing:-.015em;padding-top:.6em;border-top:1px solid var(--grid)}
+h3{font-size:19px;margin:1.8em 0 .4em}
+h4{font-size:16.5px;margin:1.4em 0 .3em}
+p{margin:.65em 0}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-wash);border:1px solid var(--border);border-radius:5px;padding:.08em .35em}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.55}
+pre code{background:none;border:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14.5px}
+.tblwrap{overflow-x:auto;margin:1em 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--accent-wash)}
+.small{font-size:13.5px;color:var(--ink-2)}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:42px 0 6px}
+.subtitle{font-size:18px;color:var(--ink-2);margin:0 0 18px;max-width:56ch}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;padding:14px 0 6px;border-top:1px solid var(--grid)}
+.toc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 22px;margin:26px 0;columns:2;column-gap:40px;font-size:14.5px}
+.toc a{display:block;padding:3px 0;color:var(--ink-2)}
+.toc a:hover{color:var(--accent)}
+.toc .tnum{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:8px}
+@media (max-width:640px){.toc{columns:1}}
+.verdict{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:14px;padding:20px 24px;margin:26px 0}
+.verdict h2{border:none;margin:0 0 10px;padding:0;font-size:20px}
+.verdict ul{margin:.4em 0;padding-left:1.25em}
+.verdict li{margin:.5em 0}
+.vq{font-weight:650}
+.va{color:var(--ink-2)}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 10px;margin-right:6px;vertical-align:1px}
+.pill.yes{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good-text)}
+.pill.no{background:color-mix(in srgb,var(--crit) 14%,transparent);color:var(--crit)}
+.pill.mix{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--ink)}
+.pill.info{background:var(--accent-wash);color:var(--accent)}
+.opinion{background:var(--accent-wash);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin:1.2em 0}
+.opinion .tag{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+.caution{background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin:1.2em 0;font-size:14.5px}
+.caution .tag{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);display:block;margin-bottom:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:1.4em 0}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.kpi .v{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.kpi .l{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.kpi .d{font-size:12.5px;color:var(--good-text);font-weight:600}
+.stack{display:grid;gap:8px;margin:1.4em 0}
+.layer{border:1px solid var(--border);border-radius:12px;padding:12px 16px;background:var(--surface);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.layer .name{font-weight:650;min-width:220px}
+.layer .lic{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 10px}
+.layer.open .lic{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good-text)}
+.layer.closed .lic{background:color-mix(in srgb,var(--crit) 14%,transparent);color:var(--crit)}
+.layer.hw .lic{background:var(--accent-wash);color:var(--accent)}
+.layer .what{color:var(--ink-2);font-size:14px;flex:1;min-width:260px}
+.timeline{list-style:none;margin:1.2em 0;padding:0;border-left:2px solid var(--grid)}
+.timeline li{position:relative;padding:0 0 18px 22px}
+.timeline li::before{content:"";position:absolute;left:-6px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--page)}
+.timeline .d{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.timeline .t{font-weight:650}
+.timeline p{margin:.15em 0 0;color:var(--ink-2);font-size:14.5px}
+.chart-block{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 16px 8px;margin:1.4em 0}
+.chart-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between}
+.chart-panel{width:32%;min-width:250px;height:auto;flex:1}
+.chart-wide{width:100%;height:auto;display:block;margin:6px 0}
+.chart-legend{display:flex;gap:20px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-2);padding:2px 4px 10px}
+.chart-legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.chart-note{font-size:13px;color:var(--muted);margin:4px 4px 8px}
+.c-title{font:600 13px system-ui,sans-serif;fill:var(--ink)}
+.c-grid{stroke:var(--grid);stroke-width:1}
+.c-axis{stroke:var(--axis);stroke-width:1}
+.c-tick,.c-na{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.c-val{font:600 11.5px system-ui,sans-serif;fill:var(--ink-2)}
+.c-lab{font:12.5px system-ui,sans-serif;fill:var(--ink-2)}
+.c-stem{stroke:var(--grid);stroke-width:2}
+.c-bar,.c-dot{cursor:default}
+.c-bar:hover,.c-dot:hover{opacity:.82}
+.c-dot{stroke:var(--surface);stroke-width:2}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);font-size:12.5px;line-height:1.4;padding:7px 10px;border-radius:8px;max-width:290px;opacity:0;transform:translateY(4px);transition:opacity .12s;z-index:50}
+.fit-yes{color:var(--good-text);font-weight:700}
+.fit-no{color:var(--muted)}
+.fit-tight{color:var(--ink-2);font-weight:600}
+.themebtn{position:fixed;top:14px;right:14px;background:var(--surface);color:var(--ink-2);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;z-index:60}
+.footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--grid);font-size:13px;color:var(--muted)}
+.srcs{font-size:13.5px}
+.srcs li{margin:.35em 0}
+.srcs h4{margin:1.4em 0 .4em}
+details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 16px;margin:.8em 0}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink-2)}
+.qa dt{font-weight:700;margin-top:1.1em}
+.qa dd{margin:.3em 0 0 0;color:var(--ink-2)}
+sup a{font-size:11px;color:var(--muted)}
+@media print{.themebtn{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<button class="themebtn" onclick="tgl()" aria-label="Toggle color theme">◐ theme</button>
+<div id="tip" role="status"></div>
+<div class="wrap">
+
+<p class="eyebrow">Deep research report · July 16, 2026</p>
+<h1>Apple RDMA over Thunderbolt 5:<br>what it is, what's open source, and whether to buy a 96&#8202;GB M3&#8202;Ultra today</h1>
+<p class="subtitle">A source-code-level and market-level investigation of Apple's Mac-clustering technology for local LLM inference — with an opinionated buying verdict.</p>
+<div class="meta">
+  <span>~40 primary &amp; secondary sources</span>
+  <span>3 repos cloned &amp; read (mlx, mlx-lm, exo)</span>
+  <span>14 research agents, EN + 中文 + 日本語</span>
+  <span>All post-Jan-2026 facts web-verified</span>
+</div>
+
+<div class="verdict">
+<h2>The short version — your five questions, answered</h2>
+<ul>
+  <li><span class="pill mix">Partly</span><span class="vq">Is Apple's RDMA technology open source?</span> <span class="va">The entire usable software stack — MLX, the JACCL collective library (written by Apple, MIT), mlx-lm, and EXO (Apache-2.0) — is genuinely open source on GitHub. The foundation — the <code>librdma.dylib</code> verbs provider and the <code>AppleThunderboltRDMA</code> kernel driver inside macOS — is closed. Apple exposes it through the industry-standard InfiniBand Verbs API. Details with code receipts in <a href="#opensource">§3</a>.</span></li>
+  <li><span class="pill yes">Yes</span><span class="vq">Does the Mac Studio M3 Ultra 28-core CPU / 60-core GPU / 96 GB / 1 TB support RDMA?</span> <span class="va">Unambiguously. Apple's requirement is machine-level — "Macs with Apple silicon with Thunderbolt 5" on macOS 26.2+ — and every M3 Ultra Mac Studio, binned or not, has six Thunderbolt 5 ports. The binned GPU doesn't touch RDMA at all (the Thunderbolt controllers service it), memory bandwidth is the identical 819 GB/s, and Apple's own docs use "m3-ultra-1…4" as the canonical cluster example. <a href="#machine">§6</a>.</span></li>
+  <li><span class="pill yes">Yes*</span><span class="vq">Will a future M5/M6 Mac with lots of RAM cluster with it?</span> <span class="va">Yes with high confidence: RDMA is gated on Thunderbolt 5 + macOS ≥26.2, not chip generation, and any future 512 GB-class Mac is necessarily Max/Ultra-tier — every Max/Ultra since M4 has TB5. Mixed-hardware clusters are explicitly supported and demonstrated. The asterisks: all nodes should run the same macOS version, the slower machine bottlenecks tensor-parallel decode, and 96 GB vs 512 GB pairs work best in pipeline mode. <a href="#future">§9</a>.</span></li>
+  <li><span class="pill mix">True, with caveats</span><span class="vq">Does clustering raise tokens/sec, not just capacity?</span> <span class="va">For big MoE models, yes — this is real and independently reproduced: DeepSeek V3.1 671B went 21.1 → 27.8 → 32.5 tok/s across 1→2→4 Mac Studios on EXO with RDMA, while llama.cpp over TCP <em>fell</em> with each added node. But scaling is sublinear (~1.5–1.65× at 4 nodes for decode), single-node is sometimes slightly faster than a 1-node EXO setup, and models that fit on one machine usually shouldn't be distributed. <a href="#bench">§5</a>.</span></li>
+  <li><span class="pill no">Mostly no</span><span class="vq">Can you run GLM-5.2 at a 1M-token context on Macs today?</span> <span class="va">GLM-5.2 is real (June 2026, ~744B total / ~40B active — not 800-something — MIT license, 1M context) and runs at ~15–21 tok/s on a single 512 GB M3 Ultra at 4-bit. But it cannot fit on 96 GB-class clusters at useful quality, and a 1M-token <em>prefill</em> would take over an hour of compute on M3-Ultra-class hardware — clusters barely help prefill today. 1M is loadable in RAM on a 4×512 GB cluster; it is not <em>usable</em> interactively. <a href="#glm">§7</a>, <a href="#longctx">§7.3</a>.</span></li>
+</ul>
+<p class="small" style="margin-top:10px"><strong>The buying twist you already sensed:</strong> your claim that Apple stopped selling M3 Ultras above 96 GB checks out exactly — 512 GB configs were pulled ~March 5, 2026, 256 GB on May 5, 2026, and on June 25, 2026 the base price of the very machine you're asking about rose from $3,999 to <strong>$5,299</strong> amid the AI-driven DRAM shortage. That reshapes the whole buy-now-or-wait calculus — see <a href="#buying">§8</a> for the opinionated recommendation.</p>
+</div>
+
+<div class="toc">
+<a href="#qa"><span class="tnum">1</span>How this report was built</a>
+<a href="#what"><span class="tnum">2</span>What "Apple RDMA" actually is</a>
+<a href="#opensource"><span class="tnum">3</span>Is it open source? Layer by layer</a>
+<a href="#timeline"><span class="tnum">4</span>Timeline: March 2025 → July 2026</a>
+<a href="#bench"><span class="tnum">5</span>Benchmarks: what clustering really buys</a>
+<a href="#machine"><span class="tnum">6</span>Your exact machine: the binned 96 GB M3 Ultra</a>
+<a href="#glm"><span class="tnum">7</span>GLM-5.2, giant MoE, and the 1M-context reality</a>
+<a href="#buying"><span class="tnum">8</span>Should you buy right now? (opinionated)</a>
+<a href="#future"><span class="tnum">9</span>Future-proofing: M5/M6 interop</a>
+<a href="#setup"><span class="tnum">10</span>Practical setup &amp; gotchas</a>
+<a href="#sources"><span class="tnum">11</span>Sources &amp; methodology</a>
+</div>
+
+<h2 id="qa">1. How this report was built (and why you can trust the claims)</h2>
+<p>Everything here was researched on July 16, 2026. We cloned and read the actual source of <code>ml-explore/mlx</code> (v0.32.0), <code>ml-explore/mlx-lm</code>, and <code>exo-explore/exo</code> — including the full JACCL RDMA implementation, git history, licenses, and EXO's model catalog and placement code. Fourteen research passes swept Apple's documentation (TN3205 was recovered near-verbatim), WWDC 2026 sessions, the mlx/exo issue trackers, benchmark repositories, press coverage, and community reports in English, Chinese (Bilibili, Zhihu, 36kr, V2EX, sspai, ifanr), and Japanese. Every load-bearing claim was cross-checked against at least two independent sources, and the handful of things we could not verify are labeled as such in place. Where the writing is opinionated, it says so.</p>
+<p class="small">A note on humility: several widely-repeated "facts" about this technology are AI-generated fabrications (a nonexistent <code>rdma_thunderbolt</code> kext, Network.framework APIs, Thunderbolt 4 support, built-in encryption, an "April 2026" release date). This report debunks them where they matter. Even famous YouTubers got details wrong — one popular cluster repo labels its machines "M4 Ultra," a chip that does not exist.</p>
+<h2 id="what">2. What "Apple RDMA" actually is — no hand-waving</h2>
+
+<p><strong>The official name is "RDMA over Thunderbolt,"</strong> and it shipped in <strong>macOS Tahoe 26.2 on December 12, 2025</strong>. Apple's developer release notes describe it in one sentence: <em>"Enables low-latency communication between Thunderbolt 5 hosts for use cases including distributed AI inference using MLX. (164123391)"</em> — that's the entire consumer-facing announcement. There was no press release; the real documentation arrived three months later as <a href="https://developer.apple.com/documentation/technotes/tn3205-low-latency-communication-with-rdma-over-thunderbolt">Technote TN3205, "Low-latency communication with RDMA over Thunderbolt"</a> (first published March 19, 2026, updated April 13, 2026), followed by <a href="https://developer.apple.com/videos/play/wwdc2026/233/">WWDC 2026 Session 233, "Explore distributed inference and training with MLX."</a></p>
+
+<p>TN3205's overview is admirably plain about what this is:</p>
+<blockquote><p><em>"RDMA over Thunderbolt enables high performance, peer-to-peer networking between Mac computers connected with Thunderbolt. It exposes an RDMA (Remote Direct Memory Access) Verbs compatible API for the Thunderbolt controller which enables carefully designed software to operate at the hardware limits of Thunderbolt."</em></p></blockquote>
+
+<p>In other words: Apple did not invent a new protocol. They took the <strong>industry-standard InfiniBand Verbs API</strong> — the same programming model used by datacenter InfiniBand and RoCE networks — and implemented it directly on the Thunderbolt 5 controller's DMA engine. You <code>#include &lt;infiniband/verbs.h&gt;</code> (the header now ships in the macOS 26.2 SDK), link <code>librdma.tbd</code>, and you get queue pairs, completion queues, and registered memory regions between two Macs joined by a Thunderbolt 5 cable. Data moves from one machine's unified memory to the other's without traversing the TCP/IP stack and without the CPU copying packets.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">~3–10 µs</div><div class="l">RDMA round-trip latency between Macs (was ~300 µs over TCP/Thunderbolt Bridge) — up to a <span class="d">100× reduction</span></div></div>
+  <div class="kpi"><div class="v">3.5–5.3 GB/s</div><div class="l">measured sustained per TB5 link (80 Gbps = 10 GB/s line rate)</div></div>
+  <div class="kpi"><div class="v">6× TB5</div><div class="l">ports on every Mac Studio M3 Ultra — one RDMA device per port, each with its own controller</div></div>
+  <div class="kpi"><div class="v">macOS 26.2+</div><div class="l">plus Thunderbolt 5 on every machine. Thunderbolt 4 Macs are excluded</div></div>
+</div>
+
+<h3>The exact API contract (from TN3205 and from reading the code)</h3>
+<p>Apple's implementation is deliberately narrow. Per TN3205 and Apple DTS answers on the developer forums:</p>
+<ul>
+  <li><strong>Two-sided send/receive only.</strong> <code>IBV_WR_SEND</code> + posted receives. There are <em>no</em> one-sided RDMA reads/writes and no atomics — so despite the name, a peer cannot silently reach into your memory; every transfer needs a matching posted receive.</li>
+  <li><strong>Unreliable Connected (UC) queue pairs only</strong>, and Thunderbolt does not ACK in hardware — a send completion means "the peer had receive buffers posted," not "the data arrived intact." Reliability is the caller's job (JACCL/MLX handle this).</li>
+  <li><strong>Hard limits:</strong> max 10 queue pairs per controller, max ~16 MB per message (16,773,120 bytes = 4,095 × 4 KB frames), max 4,095 outstanding work requests, page-aligned buffers, and a driver-level cap of <strong>~100 registered memory regions</strong> that MLX developers hit in practice (<a href="https://github.com/ml-explore/mlx/issues/3162">mlx #3162</a>).</li>
+  <li><strong>Strictly point-to-point.</strong> "All RDMA interfaces are point-to-point between Mac computers." There is no switching, no routing, and — because <strong>no Thunderbolt 5 network switch exists anywhere on the market</strong> — no way to fan out through a hub. Every pair of communicating Macs needs its own physical cable.</li>
+</ul>
+
+<h3>Why latency is the whole story</h3>
+<p>Tensor-parallel LLM decoding inserts an <em>all-reduce after every single transformer layer, for every single token</em>. Those messages are tiny (a few hundred KB at most), so the fixed per-operation latency — not bandwidth — dominates. At 300 µs per hop, a 78-layer model pays ~25 ms of pure network tax per token; at 3–10 µs it pays a fraction of a millisecond. That is why the old TCP-over-Thunderbolt approach made clusters <em>slower</em> as you added machines, and RDMA makes them <em>faster</em>. The cleanest proof point in the wild: on a 5-node M3 Ultra mesh running Kimi-K2-Thinking (1T parameters), pipeline parallelism and tensor parallelism landed within <strong>2.3% of each other</strong> — because, as the tester put it, "RDMA makes the all-reduce communication in TP nearly free" (<a href="https://github.com/ml-explore/mlx/discussions/2990">mlx discussion #2990</a>).</p>
+
+<svg class="chart-wide" viewBox="0 0 720 288" role="img" aria-label="Interconnect latency — where Thunderbolt 5 RDMA lands">
+<text x="0" y="16" class="c-title">Interconnect latency — where Thunderbolt 5 RDMA lands</text>
+<line x1="287.9" y1="34" x2="287.9" y2="254" class="c-grid"/>
+<text x="287.9" y="268" class="c-tick" text-anchor="middle">1</text>
+<line x1="421.7" y1="34" x2="421.7" y2="254" class="c-grid"/>
+<text x="421.7" y="268" class="c-tick" text-anchor="middle">10</text>
+<line x1="555.5" y1="34" x2="555.5" y2="254" class="c-grid"/>
+<text x="555.5" y="268" class="c-tick" text-anchor="middle">100</text>
+<text x="427.0" y="284" class="c-tick" text-anchor="middle">microseconds (µs) — log scale</text>
+<line x1="218" y1="61.0" x2="247.7" y2="61.0" class="c-stem"/>
+<circle cx="247.7" cy="61.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="NVLink: sub-microsecond, load/store inside one server"/>
+<text x="210" y="64.5" class="c-lab" text-anchor="end">NVLink (in-server)</text>
+<text x="258.7" y="64.5" class="c-val">≈0.3–0.7 µs</text>
+<line x1="218" y1="95.0" x2="315.2" y2="95.0" class="c-stem"/>
+<circle cx="315.2" cy="95.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="InfiniBand NDR 400Gb: ~1–2 µs end-to-end"/>
+<text x="210" y="98.5" class="c-lab" text-anchor="end">InfiniBand NDR</text>
+<text x="326.2" y="98.5" class="c-val">≈1–2 µs</text>
+<line x1="218" y1="129.0" x2="360.7" y2="129.0" class="c-stem"/>
+<circle cx="360.7" cy="129.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="RoCE v2 on lossless Ethernet: ~2–5 µs"/>
+<text x="210" y="132.5" class="c-lab" text-anchor="end">RoCE v2 (100–400GbE)</text>
+<text x="371.7" y="132.5" class="c-val">≈2–5 µs</text>
+<line x1="218" y1="163.0" x2="351.8" y2="163.0" class="c-stem"/>
+<circle cx="351.8" cy="163.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="Apple RDMA over Thunderbolt 5, EXO-measured best case: ~3 µs (5–9 µs typical; ≤50 µs end-to-end)"/>
+<text x="210" y="166.5" class="c-lab" text-anchor="end">TB5 RDMA (Apple, best)</text>
+<text x="362.8" y="166.5" class="c-val">≈3 µs</text>
+<line x1="218" y1="197.0" x2="525.8" y2="197.0" class="c-stem"/>
+<circle cx="525.8" cy="197.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="Ordinary 10GbE TCP: ~30–100 µs"/>
+<text x="210" y="200.5" class="c-lab" text-anchor="end">10GbE TCP</text>
+<text x="536.8" y="200.5" class="c-val">≈30–100 µs</text>
+<line x1="218" y1="231.0" x2="619.3" y2="231.0" class="c-stem"/>
+<circle cx="619.3" cy="231.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="Pre-RDMA TCP over Thunderbolt Bridge: ~300 µs and CPU-bound"/>
+<text x="210" y="234.5" class="c-lab" text-anchor="end">IP-over-Thunderbolt (old)</text>
+<text x="630.3" y="234.5" class="c-val">≈300 µs</text>
+</svg>
+<svg class="chart-wide" viewBox="0 0 720 288" role="img" aria-label="Interconnect bandwidth per link — log scale">
+<text x="0" y="16" class="c-title">Interconnect bandwidth per link — log scale</text>
+<line x1="218.0" y1="34" x2="218.0" y2="254" class="c-grid"/>
+<text x="218.0" y="268" class="c-tick" text-anchor="middle">1</text>
+<line x1="341.0" y1="34" x2="341.0" y2="254" class="c-grid"/>
+<text x="341.0" y="268" class="c-tick" text-anchor="middle">10</text>
+<line x1="464.0" y1="34" x2="464.0" y2="254" class="c-grid"/>
+<text x="464.0" y="268" class="c-tick" text-anchor="middle">100</text>
+<line x1="587.0" y1="34" x2="587.0" y2="254" class="c-grid"/>
+<text x="587.0" y="268" class="c-tick" text-anchor="middle">1000</text>
+<text x="427.0" y="284" class="c-tick" text-anchor="middle">GB/s — log scale</text>
+<line x1="218" y1="61.0" x2="618.4" y2="61.0" class="c-stem"/>
+<circle cx="618.4" cy="61.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="NVLink 5: 1.8 TB/s per GPU, rack-scale money"/>
+<text x="210" y="64.5" class="c-lab" text-anchor="end">NVLink 5 (Blackwell)</text>
+<text x="629.4" y="64.5" class="c-val">1.8 TB/s</text>
+<line x1="218" y1="95.0" x2="581.4" y2="95.0" class="c-stem"/>
+<circle cx="581.4" cy="95.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="NVLink 4: 900 GB/s per GPU inside an HGX/DGX server"/>
+<text x="210" y="98.5" class="c-lab" text-anchor="end">NVLink 4 (H100)</text>
+<text x="592.4" y="98.5" class="c-val">900 GB/s</text>
+<line x1="218" y1="129.0" x2="427.0" y2="129.0" class="c-stem"/>
+<circle cx="427.0" cy="129.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="InfiniBand NDR: 400 Gbps = 50 GB/s per port, NIC ~$2k + switch"/>
+<text x="210" y="132.5" class="c-lab" text-anchor="end">InfiniBand NDR</text>
+<text x="438.0" y="132.5" class="c-val">50 GB/s</text>
+<line x1="218" y1="163.0" x2="341.0" y2="163.0" class="c-stem"/>
+<circle cx="341.0" cy="163.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="Thunderbolt 5: 80 Gbps symmetric = 10 GB/s theoretical"/>
+<text x="210" y="166.5" class="c-lab" text-anchor="end">TB5 line rate</text>
+<text x="352.0" y="166.5" class="c-val">10 GB/s</text>
+<line x1="218" y1="197.0" x2="306.1" y2="197.0" class="c-stem"/>
+<circle cx="306.1" cy="197.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="Apple RDMA over TB5 measured sustained: 3.5–3.8 GB/s (mlx #3207) up to 5.2–5.3 GB/s (guruswami rig)"/>
+<text x="210" y="200.5" class="c-lab" text-anchor="end">TB5 RDMA measured</text>
+<text x="317.1" y="200.5" class="c-val">3.5–5.3 GB/s</text>
+<line x1="218" y1="231.0" x2="229.9" y2="231.0" class="c-stem"/>
+<circle cx="229.9" cy="231.0" r="6" fill="var(--series-1)" class="c-dot" data-tip="10 Gigabit Ethernet: 1.25 GB/s"/>
+<text x="210" y="234.5" class="c-lab" text-anchor="end">10GbE</text>
+<text x="240.9" y="234.5" class="c-val">1.25 GB/s</text>
+</svg>
+<p class="chart-note">Sources: Apple TN3205; EXO Labs measurements (<a href="https://x.com/exolabs/status/2001817753276064122">300 µs → 3 µs</a>); mlx issues <a href="https://github.com/ml-explore/mlx/issues/3207">#3207</a> (3.5–3.8 GB/s single link, 7.4 GB/s across 3 nodes); guruswami-ai 5-node rig (5.2–5.3 GB/s); Spheron/Introl datacenter interconnect surveys. TB5 RDMA sits ~100× below NVLink on bandwidth but lands in the same single-digit-microsecond latency class as datacenter RDMA — and LLM decode cares about the latter.</p>
+
+<h3>The software stack: JACCL, MLX, EXO</h3>
+<p>Nobody writes verbs code by hand for inference. The stack that actually runs models is:</p>
+<ul>
+  <li><strong>JACCL</strong> — Apple's collective-communication library (all-reduce, all-gather, send/recv, barrier) over the verbs API. The name stands for <em>"Jack and Angelos' Collective Communication Library,"</em> a deliberate pun on NVIDIA's NCCL and a tribute to <strong>Jack Beasley, who led RDMA over Thunderbolt at Apple</strong>, and Angelos Katharopoulos of the MLX team. It supports two topologies: a <strong>fully-connected mesh</strong> (lowest latency → tensor parallelism) and a <strong>ring</strong> (highest bandwidth for big messages, supports multiple cables per neighbor → pipeline parallelism and weight broadcast).</li>
+  <li><strong>MLX</strong> — Apple's open-source array framework for Apple silicon (Metal-accelerated). <code>mx.distributed.init(backend="jaccl")</code> selects RDMA; <code>mlx.launch</code> + a JSON hostfile orchestrates the cluster; <code>mlx.distributed_config --over thunderbolt --auto-setup</code> literally SSHes into your Macs, maps the Thunderbolt cabling with <code>system_profiler</code>, validates the mesh, and writes the hostfile for you. <a href="https://github.com/ml-explore/mlx-lm">mlx-lm</a> layers LLM-specific tensor-parallel and pipeline-parallel sharding on top, with an OpenAI-compatible server.</li>
+  <li><strong>EXO</strong> (<a href="https://github.com/exo-explore/exo">exo-explore/exo</a>) — the consumer-friendly orchestrator: automatic device discovery, a dashboard, one-click model deployment, topology-aware auto-parallelism. EXO 1.0 launched within a week of macOS 26.2 with day-0 RDMA support and is the stack behind most of the famous demos.</li>
+</ul>
+
+<p>One implementation detail worth knowing because it explains several gotchas: <strong>the GPU never touches the network.</strong> JACCL's communication runs on the CPU against unified memory (that's why <code>MLX_METAL_FAST_SYNCH=1</code> — a faster GPU↔CPU synchronization path — is recommended for every RDMA run, and why the Thunderbolt controller, not the GPU, services RDMA). On Apple silicon this is cheap precisely because CPU and GPU share the same physical memory.</p>
+<h2 id="opensource">3. Is it open source? The layer-by-layer dissection</h2>
+
+<p>This question has a precise answer, because we cloned the repositories and read the code rather than trusting anyone's blog post. The stack splits cleanly at the InfiniBand Verbs API boundary: <strong>everything above it is genuinely open source; everything below it is closed Apple system software.</strong></p>
+
+<div class="stack">
+  <div class="layer open"><span class="name">Your inference app / EXO 1.0</span><span class="lic">Open · Apache-2.0</span><span class="what">exo-explore/exo — 46k+ stars, actively maintained (commits through June 22, 2026, v1.0.71). EXO actually <em>re-licensed from GPL-3.0 to the more permissive Apache-2.0</em> for the 1.0 rewrite; the old codebase is archived as <code>ex-exo</code>. No paywall, no waitlist.</span></div>
+  <div class="layer open"><span class="name">mlx-lm (LLM serving, TP/PP sharding)</span><span class="lic">Open · MIT</span><span class="what">ml-explore/mlx-lm — model implementations with Megatron-style <code>shard()</code> methods for DeepSeek V3/V3.2, GLM-4.x/5 (glm_moe_dsa), Kimi K2.5, Qwen 3.x/3.5, MiniMax and more; <code>sharded_load()</code> gives tensor- or pipeline-parallel inference; the OpenAI-compatible server runs distributed.</span></div>
+  <div class="layer open"><span class="name">MLX + JACCL (collectives over RDMA)</span><span class="lic">Open · MIT</span><span class="what">ml-explore/mlx — JACCL lives in-tree at <code>mlx/distributed/jaccl/lib/</code> (~3,400 lines of C++, "Copyright © 2025–2026 Apple Inc."), buildable as a standalone library, README: <em>"JACCL is part of MLX and is released under the same license."</em> Mesh + ring all-reduce, all-gather, send/recv, barrier.</span></div>
+  <div class="layer hw"><span class="name">The Verbs API boundary</span><span class="lic">Public API</span><span class="what"><code>infiniband/verbs.h</code> header + <code>librdma.tbd</code> linker stub ship in the macOS 26.2 SDK. TN3205: <em>"The RDMA Verbs API is available for developers to use directly and independently of MLX."</em> Industry-standard interface — the same one Linux's rdma-core exposes.</span></div>
+  <div class="layer closed"><span class="name">librdma.dylib (userspace verbs provider)</span><span class="lic">Closed</span><span class="what">Apple system library shipped inside macOS 26.2+. Not on opensource.apple.com, not on GitHub. The smoking gun is in JACCL's own code: <code>rdma.cpp</code> does <code>dlopen("librdma.dylib", RTLD_NOW | RTLD_GLOBAL)</code> and resolves every <code>ibv_*</code> symbol at runtime — Apple's own open-source library treats Apple's verbs provider as an opaque black box.</span></div>
+  <div class="layer closed"><span class="name">AppleThunderboltRDMA kernel driver + rdma_ctl + Thunderbolt 5 controller</span><span class="lic">Closed</span><span class="what">The kernel extension (<code>com.apple.driver.AppleThunderboltRDMA</code>, named in crash logs and <a href="https://github.com/ml-explore/mlx/issues/3162">mlx #3162</a>), the Recovery-mode <code>rdma_ctl</code> enable tool, the <code>ibv_devices</code> utility, and the on-die TB5 controllers are all closed. This layer carries real, observed limits: ~100 memory regions per device, 10 UC queue pairs.</span></div>
+</div>
+
+<h3>The receipts, verbatim</h3>
+<p>From <code>mlx/distributed/jaccl/lib/jaccl/rdma.cpp</code> (MIT, © 2025 Apple Inc.) in <a href="https://github.com/ml-explore/mlx/blob/main/mlx/distributed/jaccl/lib/jaccl/rdma.cpp">ml-explore/mlx</a>:</p>
+<pre><code>IBVWrapper::IBVWrapper() {
+  librdma_handle_ = dlopen("librdma.dylib", RTLD_NOW | RTLD_GLOBAL);
+  if (librdma_handle_ == nullptr) {
+    return;
+  }
+  LOAD_SYMBOL(ibv_get_device_list, get_device_list);
+  LOAD_SYMBOL(ibv_open_device, open_device);
+  ...
+  LOAD_SYMBOL(ibv_create_qp, create_qp);   // queue pairs are IBV_QPT_UC
+  LOAD_SYMBOL(ibv_reg_mr, reg_mr);         // registered memory regions</code></pre>
+
+<p>And the build gate in <code>mlx/distributed/jaccl/CMakeLists.txt</code> — JACCL only compiles against the macOS 26.2 SDK, confirming the verbs header comes from Apple's SDK, not from the repo:</p>
+<pre><code>if(MLX_BUILD_CPU
+   AND ${CMAKE_SYSTEM_NAME} MATCHES "Darwin"
+   AND MACOS_SDK_VERSION VERSION_GREATER_EQUAL 26.2
+   AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_GREATER_EQUAL 26.2)
+  target_sources(mlx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/jaccl.cpp)
+  target_link_libraries(mlx PRIVATE jaccl)
+else()
+  target_sources(mlx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/no_jaccl.cpp)
+endif()</code></pre>
+
+<p>Dates, from the git history we read directly: the JACCL backend landed on <code>main</code> via PR <a href="https://github.com/ml-explore/mlx/pull/2808">#2808 "Thunderbolt RDMA communications backend"</a> (author: Angelos Katharopoulos) on <strong>December 17, 2025</strong> — five days after macOS 26.2 shipped — and <strong>MLX v0.30.1, tagged the same day, is the first release to contain it</strong> (we verified v0.30.0's tree does <em>not</em> contain <code>mlx/distributed/jaccl</code>; v0.30.1's does). The official PyPI wheels build three macOS variants (deployment targets 14.0, 15.0, and 26.2), so a plain <code>pip install mlx</code> on macOS 26.2+ includes RDMA support out of the box.</p>
+
+<h3>So what's the honest verdict?</h3>
+<div class="opinion"><span class="tag">Opinionated verdict</span>
+<p><strong>"Apple RDMA" is about 80% open by code volume and 100% closed at the foundation.</strong> Every line you would ever interact with — EXO, mlx-lm, MLX, JACCL, the collectives, the sharding logic, the launch tooling — is MIT or Apache-2.0 on GitHub, and Apple even wrote the JACCL layer in the open. But the thing that makes it all possible — the verbs provider <code>librdma.dylib</code> and the <code>AppleThunderboltRDMA</code> kernel driver — is closed, undocumented beyond TN3205, and gated behind a Recovery-mode opt-in. You cannot port it, audit it, or fix its bugs (like the 100-memory-region cap or the protection-domain exhaustion issues) yourself; you file Feedback and wait for a macOS point release.</p>
+<p>Two silver linings. First, Apple chose the <em>standard</em> verbs interface rather than a proprietary one, which means the open layers above are portable in principle — and indeed the community has already built <a href="https://blog.hellas.ai/blog/thunderbolt-ibverbs/">thunderbolt-ibverbs</a>, a fully open Linux kernel module that does RDMA over USB4/Thunderbolt on AMD mini-PCs (~95 Gbps, ~7 µs) — "we have InfiniBand at home," no Apple required. Second, Apple's incentive alignment is unusually good here: RDMA sells Mac Studios, so the closed layer is being actively improved (macOS 26.3 quietly raised JACCL's per-memory-region frame size to 512 KB — we found the <code>__builtin_available(macOS 26.3, …)</code> gate in the JACCL source — and made MR exhaustion fail gracefully instead of segfaulting).</p>
+</div>
+
+<div class="caution"><span class="tag">Debunk corner</span>
+Widely-circulated AI-generated summaries claim RDMA is exposed "through a new <code>rdma_thunderbolt</code> kernel extension and high-level APIs in Network.framework," that it works on Thunderbolt 4, and that traffic is encrypted. <strong>All three are fabrications.</strong> The API is the verbs API; the kext is <code>AppleThunderboltRDMA</code>; Thunderbolt 5 is a hard requirement; and TN3205 says nothing about encryption (the security model is physical: point-to-point cables you control, plus the Recovery-mode opt-in).
+</div>
+<h2 id="timeline">4. Timeline: how we got here (March 2025 → July 2026)</h2>
+<ul class="timeline">
+  <li><span class="d">Mar 5–12, 2025</span><div class="t">Mac Studio M3 Ultra launches</div><p>Two chips (binned 28c CPU/60c GPU and full 32c/80c), 96/256/512 GB unified memory, 819 GB/s on both bins, six Thunderbolt 5 ports, $3,999 base. Apple's pitch: "LLMs with over 600 billion parameters entirely in memory." The 512 GB config ($9,499 with 1 TB) becomes the local-AI darling.</p></li>
+  <li><span class="d">Oct 2025</span><div class="t">M5 generation begins; EXO teases disaggregation</div><p>Base M5 MacBook Pro ships (Thunderbolt 4 only — no RDMA for base chips). EXO demonstrates prefill/decode disaggregation pairing an NVIDIA DGX Spark with an M3 Ultra for 2.8× speedups.</p></li>
+  <li><span class="d">Dec 12, 2025</span><div class="t">macOS 26.2 ships RDMA over Thunderbolt</div><p>One line in the developer release notes (feature 164123391) turns every TB5 Mac into a potential cluster node. No press release.</p></li>
+  <li><span class="d">Dec 17, 2025</span><div class="t">MLX v0.30.1 ships JACCL</div><p>PR #2808 "Thunderbolt RDMA communications backend" (Angelos Katharopoulos) lands on main and is tagged the same day. We verified v0.30.0 does not contain it; v0.30.1 does.</p></li>
+  <li><span class="d">Dec 18–22, 2025</span><div class="t">EXO 1.0 + the demos heard round the world</div><p>EXO 1.0 launches with day-0 RDMA (relicensed GPL→Apache-2.0). Jeff Geerling publishes the canonical 4× Mac Studio (1.5 TB, Apple-loaned) benchmarks; Alex Ziskind and Chinese creators follow. "300 µs → 3 µs" becomes the headline stat; Hacker News threads hit 400+ points.</p></li>
+  <li><span class="d">Feb 11, 2026</span><div class="t">GLM-5 (744B) released, MIT licensed</div><p>Zhipu/Z.ai ships the first ~744B open-weight MoE with MLA + DeepSeek Sparse Attention. mlx-lm adds the architecture the next day (PR #867). macOS 26.3 quietly improves RDMA (512 KB frames per memory region, graceful failure on MR exhaustion).</p></li>
+  <li><span class="d">Mar 3–11, 2026</span><div class="t">M5 Pro/Max MacBook Pros ship (TB5, RDMA-capable)</div><p>M5 Max reaches 128 GB / ~614 GB/s in a laptop — a legitimate future cluster node. Days earlier, the DRAM shortage claims its first Mac Studio victim: the <strong>512 GB option is pulled (~Mar 5)</strong> and the 256 GB upgrade rises $1,600→$2,000. Apple publishes TN3205 (Mar 19). Mac Pro is discontinued (Mar 26) — the Studio is now Apple's top desktop.</p></li>
+  <li><span class="d">Apr 8–23, 2026</span><div class="t">GLM-5.1; EXO v1.0.71; TN3205 updated</div><p>TN3205 gains its "Configuring Systems for Cluster Use" section (Apr 13): disable idle sleep, auto-login, auto-restart after power failure.</p></li>
+  <li><span class="d">May 5, 2026</span><div class="t">The 256 GB M3 Ultra dies too — Studio line maxes out at 96 GB</div><p>Same day, M4 Max Studio loses 128 GB and Mac minis lose 32/64 GB configs. Ship times stretch to 9–14 weeks. The machine class that made the December demos possible is no longer orderable new.</p></li>
+  <li><span class="d">Jun 8–16, 2026</span><div class="t">WWDC 2026 + GLM-5.2</div><p>Session 233 makes distributed MLX/JACCL official on stage: mesh vs ring, ~3× on four Macs, 1T-parameter Kimi 2.6 on 4× M3 Ultra. macOS 27 "Golden Gate" announced — Apple-Silicon-only, M3 Ultra fully supported. Days later Zhipu ships <strong>GLM-5.2: ~744B total / ~40B active, 1M-token context, MIT</strong> — currently the strongest open-weight coding model.</p></li>
+  <li><span class="d">Jun 25, 2026</span><div class="t">"RAMageddon" price hikes</div><p>M3 Ultra Studio base jumps $3,999 → <strong>$5,299</strong>; M4 Max $1,999 → $2,499. Tim Cook calls memory prices "unsustainable" (WSJ). TrendForce: Q1 DRAM contracts +90–95% QoQ, Q3 forecast +13–20% more. Used 512 GB M3 Ultras now list at or above their original retail.</p></li>
+  <li><span class="d">Jul 2026 (today)</span><div class="t">Where it stands</div><p>MLX 0.32.0 (Jul 7). EXO active. M5-generation Mac Studio (M5 Ultra, rumored ~1 TB/s, up to 768 GB tested) expected ~October but hostage to the DRAM crisis. GLM-5.2 runs on a single used 512 GB M3 Ultra at ~15–21 tok/s; its 1M-context mode on MLX still needs an unmerged PR (§7).</p></li>
+</ul>
+<h2 id="bench">5. Benchmarks: what clustering actually buys you</h2>
+
+<p>Your core belief — that RDMA clustering raises tokens/sec rather than merely adding capacity — is <strong>correct, independently reproduced, and specific to big MoE models over RDMA</strong>. The canonical dataset is Jeff Geerling's Apple-loaned 4× Mac Studio cluster (2×512 GB + 2×256 GB = 1.5 TB, ~$40K, full TB5 mesh), cross-checked against NetworkChuck's 4×512 GB build, a rigorous 5-node 512 GB rig (guruswami-ai, 200+ configurations on macOS 26.3.1), Ivan Fioravanti's 2-node runs, and Chinese demos (Bilibili 张黑黑, 2 TB, Kimi ~28 tok/s).</p>
+
+<div class="chart-block">
+<div class="chart-legend"><span class="lg"><span class="sw" style="background:var(--series-1)"></span>EXO 1.0 · RDMA over TB5</span><span class="lg"><span class="sw" style="background:var(--series-2)"></span>llama.cpp · TCP over TB</span></div>
+<div class="chart-row">
+<svg class="chart-panel" viewBox="0 0 294 270" role="img" aria-label="DeepSeek V3.1 671B · 8-bit tokens per second by node count"><text x="34" y="15" class="c-title">DeepSeek V3.1 671B · 8-bit</text><line x1="34" y1="236.0" x2="286" y2="236.0" class="c-axis"/><text x="28" y="239.5" class="c-tick" text-anchor="end">0</text><line x1="34" y1="176.0" x2="286" y2="176.0" class="c-grid"/><text x="28" y="179.5" class="c-tick" text-anchor="end">10</text><line x1="34" y1="116.0" x2="286" y2="116.0" class="c-grid"/><text x="28" y="119.5" class="c-tick" text-anchor="end">20</text><line x1="34" y1="56.0" x2="286" y2="56.0" class="c-grid"/><text x="28" y="59.5" class="c-tick" text-anchor="end">30</text><path d="M48,236 V151.2 Q48,147.2 52,147.2 H68 Q72,147.2 72,151.2 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 1 node: 14.8 tok/s"/><text x="60.0" y="142.2" class="c-val" text-anchor="middle">14.8</text><path d="M74,236 V113.39999999999999 Q74,109.39999999999999 78,109.39999999999999 H94 Q98,109.39999999999999 98,113.39999999999999 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 1 node: 21.1 tok/s"/><text x="86.0" y="104.4" class="c-val" text-anchor="middle">21.1</text><text x="73.0" y="252" class="c-tick" text-anchor="middle">1</text><path d="M128,236 V144.0 Q128,140.0 132,140.0 H148 Q152,140.0 152,144.0 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 2 nodes: 16.0 tok/s"/><text x="140.0" y="135.0" class="c-val" text-anchor="middle">16</text><path d="M154,236 V73.20000000000002 Q154,69.20000000000002 158,69.20000000000002 H174 Q178,69.20000000000002 178,73.20000000000002 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 2 nodes: 27.8 tok/s"/><text x="166.0" y="64.2" class="c-val" text-anchor="middle">27.8</text><text x="153.0" y="252" class="c-tick" text-anchor="middle">2</text><path d="M208,236 V152.4 Q208,148.4 212,148.4 H228 Q232,148.4 232,152.4 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 4 nodes: 14.6 tok/s"/><text x="220.0" y="143.4" class="c-val" text-anchor="middle">14.6</text><path d="M234,236 V45.0 Q234,41.0 238,41.0 H254 Q258,41.0 258,45.0 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 4 nodes: 32.5 tok/s"/><text x="246.0" y="36.0" class="c-val" text-anchor="middle">32.5</text><text x="233.0" y="252" class="c-tick" text-anchor="middle">4</text><text x="160.0" y="266" class="c-tick" text-anchor="middle">Mac Studio M3 Ultra nodes</text></svg>
+<svg class="chart-panel" viewBox="0 0 294 270" role="img" aria-label="Qwen3-235B A22B · 8-bit tokens per second by node count"><text x="34" y="15" class="c-title">Qwen3-235B A22B · 8-bit</text><line x1="34" y1="236.0" x2="286" y2="236.0" class="c-axis"/><text x="28" y="239.5" class="c-tick" text-anchor="end">0</text><line x1="34" y1="176.0" x2="286" y2="176.0" class="c-grid"/><text x="28" y="179.5" class="c-tick" text-anchor="end">10</text><line x1="34" y1="116.0" x2="286" y2="116.0" class="c-grid"/><text x="28" y="119.5" class="c-tick" text-anchor="end">20</text><line x1="34" y1="56.0" x2="286" y2="56.0" class="c-grid"/><text x="28" y="59.5" class="c-tick" text-anchor="end">30</text><path d="M48,236 V117.6 Q48,113.6 52,113.6 H68 Q72,113.6 72,117.6 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 1 node: 20.4 tok/s"/><text x="60.0" y="108.6" class="c-val" text-anchor="middle">20.4</text><path d="M74,236 V123.0 Q74,119.0 78,119.0 H94 Q98,119.0 98,123.0 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 1 node: 19.5 tok/s"/><text x="86.0" y="114.0" class="c-val" text-anchor="middle">19.5</text><text x="73.0" y="252" class="c-tick" text-anchor="middle">1</text><path d="M128,236 V136.8 Q128,132.8 132,132.8 H148 Q152,132.8 152,136.8 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 2 nodes: 17.2 tok/s"/><text x="140.0" y="127.8" class="c-val" text-anchor="middle">17.2</text><path d="M154,236 V82.80000000000001 Q154,78.80000000000001 158,78.80000000000001 H174 Q178,78.80000000000001 178,82.80000000000001 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 2 nodes: 26.2 tok/s"/><text x="166.0" y="73.8" class="c-val" text-anchor="middle">26.2</text><text x="153.0" y="252" class="c-tick" text-anchor="middle">2</text><path d="M208,236 V148.8 Q208,144.8 212,144.8 H228 Q232,144.8 232,148.8 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 4 nodes: 15.2 tok/s"/><text x="220.0" y="139.8" class="c-val" text-anchor="middle">15.2</text><path d="M234,236 V48.60000000000002 Q234,44.60000000000002 238,44.60000000000002 H254 Q258,44.60000000000002 258,48.60000000000002 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 4 nodes: 31.9 tok/s"/><text x="246.0" y="39.6" class="c-val" text-anchor="middle">31.9</text><text x="233.0" y="252" class="c-tick" text-anchor="middle">4</text><text x="160.0" y="266" class="c-tick" text-anchor="middle">Mac Studio M3 Ultra nodes</text></svg>
+<svg class="chart-panel" viewBox="0 0 294 270" role="img" aria-label="Kimi K2 Thinking 1T · 4-bit tokens per second by node count"><text x="34" y="15" class="c-title">Kimi K2 Thinking 1T · 4-bit</text><line x1="34" y1="236.0" x2="286" y2="236.0" class="c-axis"/><text x="28" y="239.5" class="c-tick" text-anchor="end">0</text><line x1="34" y1="176.0" x2="286" y2="176.0" class="c-grid"/><text x="28" y="179.5" class="c-tick" text-anchor="end">10</text><line x1="34" y1="116.0" x2="286" y2="116.0" class="c-grid"/><text x="28" y="119.5" class="c-tick" text-anchor="end">20</text><line x1="34" y1="56.0" x2="286" y2="56.0" class="c-grid"/><text x="28" y="59.5" class="c-tick" text-anchor="end">30</text><text x="73.0" y="228" class="c-na" text-anchor="middle">n/a</text><text x="73.0" y="252" class="c-tick" text-anchor="middle">1</text><path d="M128,236 V129.0 Q128,125.0 132,125.0 H148 Q152,125.0 152,129.0 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 2 nodes: 18.5 tok/s"/><text x="140.0" y="120.0" class="c-val" text-anchor="middle">18.5</text><path d="M154,236 V110.39999999999998 Q154,106.39999999999998 158,106.39999999999998 H174 Q178,106.39999999999998 178,110.39999999999998 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 2 nodes: 21.6 tok/s"/><text x="166.0" y="101.4" class="c-val" text-anchor="middle">21.6</text><text x="153.0" y="252" class="c-tick" text-anchor="middle">2</text><path d="M208,236 V141.60000000000002 Q208,137.60000000000002 212,137.60000000000002 H228 Q232,137.60000000000002 232,141.60000000000002 V236 Z" fill="var(--series-2)" class="c-bar" data-tip="llama.cpp over TCP · 4 nodes: 16.4 tok/s"/><text x="220.0" y="132.6" class="c-val" text-anchor="middle">16.4</text><path d="M234,236 V70.19999999999999 Q234,66.19999999999999 238,66.19999999999999 H254 Q258,66.19999999999999 258,70.19999999999999 V236 Z" fill="var(--series-1)" class="c-bar" data-tip="EXO over RDMA · 4 nodes: 28.3 tok/s"/><text x="246.0" y="61.2" class="c-val" text-anchor="middle">28.3</text><text x="233.0" y="252" class="c-tick" text-anchor="middle">4</text><text x="160.0" y="266" class="c-tick" text-anchor="middle">Mac Studio M3 Ultra nodes</text></svg>
+</div></div>
+<p class="chart-note">Generation throughput, single stream. Data: Jeff Geerling, "1.5 TB of VRAM on Mac Studio – RDMA over Thunderbolt 5" (Dec 2025) — the charts EXO ships in its own README. Kimi K2 Thinking (1 T params) does not fit one 512 GB node at 4-bit, hence no single-node bar.</p>
+
+<p>Read the green bars: <strong>llama.cpp over TCP gets slower as you add Macs</strong> (Qwen3-235B: 20.4 → 15.2 tok/s). Read the blue bars: EXO over RDMA gets faster (19.5 → 31.9). Same machines, same cables — the difference is the transport. That is the entire product, in one picture.</p>
+
+<h3>The honest fine print</h3>
+<ul>
+  <li><strong>Scaling is sublinear for decode.</strong> 4 nodes bought +54–64% over one node in Geerling's runs, not +300%. EXO's marketing "up to 1.8×/3.2×" is real but reflects best cases — bandwidth-starved dense models benefit most (NetworkChuck measured Llama 3.3 70B at FP16 going 5 → 16 tok/s on 4 nodes with tensor parallel + RDMA, a genuine 3.2×; Apple's WWDC26 session showed ~3× for Qwen3.6-27B and a 3.3× fine-tuning speedup).</li>
+  <li><strong>Models that fit on one node usually shouldn't be distributed.</strong> The 5-node dataset is blunt: Qwen 32B went from 31.5 tok/s single to 18.4 tok/s TP4 (−42% generation) — while prompt processing went <em>up</em> 161% (349 → 912 tok/s). Distribute for capacity or for prefill, not to speed up a small model's decode.</li>
+  <li><strong>Quantization interacts with scaling:</strong> at Q8, TP2 keeps ~93% of per-node efficiency; at Q2 only ~52% (tiny shards can't amortize sync). Sweet spot: big models, 4–8-bit, 2–4 nodes.</li>
+  <li><strong>Pipeline vs tensor parallel is nearly a wash on RDMA</strong> — 14.49 vs 14.82 tok/s (2.3%) for Kimi-K2-Thinking on the 5-node rig — because RDMA makes TP's per-layer all-reduce almost free. PP is gentler on generation (−4–10%) but hits Metal's 60-second GPU timeout on 405B-class dense models; TP is mandatory there.</li>
+  <li><strong>Single-node efficiency is already excellent:</strong> M3 Ultra hits 95–111% of its theoretical bandwidth-bound ceiling (~620 GB/s effective of 819 GB/s spec); distributed runs land at 47–93%. The cluster tax is real; RDMA just makes it small enough to win.</li>
+  <li><strong>Power:</strong> a 4-node Studio cluster inferences at ~520–600 W total (~130–150 W/node); a single M3 Ultra runs a 671B model under 200 W. The $40–50K cluster vs "$780K of H100s" meme is about capacity-per-dollar and watts, not raw speed — an H100 pod will decode far faster.</li>
+</ul>
+
+<div class="opinion"><span class="tag">Opinionated read</span>
+<p>The correct mental model is <strong>"RDMA makes N Macs behave like one bigger Mac with ~1.5–1.65× the decode speed and N× the memory,"</strong> not "N× faster." The memory pooling is the headline; the speedup is the bonus that makes pooling free instead of costly. And the effect is strongest exactly where you want it: trillion-class MoE models that cannot exist on one consumer machine at all. Where the stack is still visibly young is reliability (§10) and prefill (§7.3) — not steady-state decode.</p>
+</div>
+<h2 id="machine">6. Your exact machine: the binned M3 Ultra (28c CPU / 60c GPU / 96 GB / 1 TB)</h2>
+
+<p><strong>RDMA support: unqualified yes.</strong> Apple's rule (TN3205, verbatim): <em>"RDMA over Thunderbolt is available starting with macOS 26.2 on Macs with Apple silicon with Thunderbolt 5."</em> That is a machine-level test. Every M3 Ultra Mac Studio — binned or full — ships <strong>six Thunderbolt 5 ports</strong> (four rear + two front; on the M3 Ultra the front ports are true TB5, unlike the M4 Max Studio where they're 10 Gb/s USB-C), and each port has its own dedicated on-die controller. Run <code>ibv_devices</code> after enabling and you'll see six <code>rdma_enX</code> devices — the exact machine class Apple's own MLX documentation uses as its worked example ("m3-ultra-1" through "m3-ultra-4").</p>
+
+<h3>What the binning does and doesn't cost you</h3>
+<div class="tblwrap"><table>
+<tr><th>Subsystem</th><th>Binned 28c/60c</th><th>Full 32c/80c</th><th>Impact on cluster LLM work</th></tr>
+<tr><td>Memory bandwidth</td><td class="num"><strong>819 GB/s</strong></td><td class="num">819 GB/s</td><td><strong>None.</strong> Bandwidth is set by the 1024-bit LPDDR5X bus, not core counts — and decode (token generation) is bandwidth-bound. Your decode speed is essentially identical to the $1,500-pricier chip.</td></tr>
+<tr><td>GPU compute</td><td>60 cores</td><td>80 cores</td><td><strong>Prefill only.</strong> Prompt processing is compute-bound; expect roughly ~25% slower time-to-first-token on long prompts. Nobody has published a clean 60-vs-80-core prefill isolation, but the arithmetic is straightforward and the guruswami dataset confirms decode is bandwidth-bound while prefill is compute-bound.</td></tr>
+<tr><td>RDMA / Thunderbolt</td><td>6× TB5</td><td>6× TB5</td><td><strong>None.</strong> RDMA is serviced by the Thunderbolt controllers and the <code>AppleThunderboltRDMA</code> driver; the GPU never touches the wire.</td></tr>
+<tr><td>Neural Engine</td><td>32-core</td><td>32-core</td><td>Identical (and irrelevant — MLX inference runs on the GPU via Metal, not the ANE).</td></tr>
+</table></div>
+
+<h3>What 96 GB actually runs</h3>
+<p>Practical GPU-usable memory on a 96 GB node is ~72 GB by default and <strong>~85–88 GB with the standard <code>sysctl iogpu.wired_limit_mb</code> bump</strong> (leave ~8 GB for macOS). What that means in July 2026 terms, using real MLX conversion sizes from EXO's model catalog:</p>
+<div class="tblwrap"><table>
+<tr><th>Model (MLX quant)</th><th class="num">Weights</th><th>1× 96 GB</th><th>2× 96 GB</th><th>4× 96 GB</th></tr>
+<tr><td>Qwen3.5-122B-A10B 4-bit</td><td class="num">70 GB</td><td class="fit-yes">✓ runs great</td><td class="fit-yes">✓ (unnecessary)</td><td class="fit-yes">✓</td></tr>
+<tr><td>gpt-oss-120b MXFP4</td><td class="num">71 GB</td><td class="fit-yes">✓ runs great</td><td class="fit-yes">✓</td><td class="fit-yes">✓</td></tr>
+<tr><td>Qwen3-Next-80B 8-bit</td><td class="num">89 GB</td><td class="fit-tight">△ tight (wired-limit bump required)</td><td class="fit-yes">✓</td><td class="fit-yes">✓</td></tr>
+<tr><td>MiniMax-M2.7 4-bit (230B-class)</td><td class="num">129 GB</td><td class="fit-no">✗</td><td class="fit-yes">✓ ~24 tok/s-class</td><td class="fit-yes">✓</td></tr>
+<tr><td>Qwen3-235B-A22B 4-bit</td><td class="num">142 GB</td><td class="fit-no">✗</td><td class="fit-yes">✓ (the Geerling model)</td><td class="fit-yes">✓ faster</td></tr>
+<tr><td>GLM-4.7 4-bit (355B-class)</td><td class="num">199 GB</td><td class="fit-no">✗</td><td class="fit-no">✗ (176 GB usable)</td><td class="fit-yes">✓</td></tr>
+<tr><td>Qwen3.5-397B-A17B 4-bit</td><td class="num">224 GB</td><td class="fit-no">✗</td><td class="fit-no">✗</td><td class="fit-yes">✓</td></tr>
+<tr><td>Qwen3-Coder-480B 4-bit</td><td class="num">290 GB</td><td class="fit-no">✗</td><td class="fit-no">✗</td><td class="fit-yes">✓ (27→40 tok/s on 512 GB nodes)</td></tr>
+<tr><td>DeepSeek V3.2 4-bit</td><td class="num">378 GB</td><td class="fit-no">✗</td><td class="fit-no">✗</td><td class="fit-tight">△ ~97 GB/node TP — does <em>not</em> fit 88 GB usable; needs the uneven-shard work in §7.4 or 8-bit KV + reduced context to squeeze</td></tr>
+<tr><td><strong>GLM-5.2 4-bit / MXFP4</strong></td><td class="num"><strong>395–418 GB</strong></td><td class="fit-no">✗</td><td class="fit-no">✗</td><td class="fit-no"><strong>✗ — 99–105 GB/node in even TP4 &gt; 88 GB usable.</strong> The model you care about does not fit four 96 GB machines at 4-bit, full stop. (2-bit ≈ 231–241 GB fits, at real quality cost.)</td></tr>
+<tr><td>Kimi K2.5 (1T, ~4-bit)</td><td class="num">662 GB</td><td class="fit-no">✗</td><td class="fit-no">✗</td><td class="fit-no">✗ (needs ~756 GB usable → 512 GB-class nodes)</td></tr>
+</table></div>
+<p class="small">Fit rule used: even tensor-parallel shards = weights/N + full replicated MLA KV cache + ~8–10 GB runtime margin ≤ ~88 GB usable per node (wired limit raised). Pipeline mode shifts the math — see §7.4. EXO additionally requires the node count to divide the model's KV-head count and hidden size (from EXO's placement source): for GLM-5 (64 KV heads, hidden 6144) that means 2, 4, or 8 nodes — never 3, 5, 6.</p>
+
+<div class="opinion"><span class="tag">Opinionated read</span>
+<p>The binned chip is the <em>right</em> M3 Ultra to buy — you give up nothing that matters for clustering (identical bandwidth, identical ports) and only ~25% of prefill compute. The real constraint of this configuration is the <strong>96 GB itself</strong>: it's a superb single box for the 70–120B MoE class at 4–8-bit and a legitimate cluster brick for the 235–480B class at 4 nodes, but it is architecturally locked out of the GLM-5.2/DeepSeek/Kimi frontier tier that made Mac clustering famous — even four of them can't hold GLM-5.2 at 4-bit under stock even sharding. Whether that's acceptable depends entirely on your 2-node endgame with a future big-memory Mac, which is exactly §7.4 and §9.</p>
+<p>One more spec that matters and nobody talks about: the <strong>1 TB SSD</strong>. GLM-5.2 MXFP4 alone is 395 GB on disk; two big models plus the OS fills the drive. Weights stream from SSD into RAM at load (a 614 GB model broadcast to 4 nodes took ~2 minutes over RDMA in the 5-node rig); you'll want 2 TB+ if you plan to hop between frontier models, or budget an external TB5 SSD.</p>
+</div>
+<h2 id="glm">7. GLM-5.2, the 1M-token question, and exactly what's broken (with the fix in hand)</h2>
+
+<h3>7.1 The model, precisely</h3>
+<div class="tblwrap"><table>
+<tr><th>Fact</th><th>Value</th></tr>
+<tr><td>Name / vendor / license</td><td>GLM-5.2 · Zhipu AI (Z.ai, HF org <code>zai-org</code>) · <strong>MIT</strong> (fully open weights)</td></tr>
+<tr><td>Released</td><td>June 13, 2026 (API/Coding Plan) · June 16, 2026 (open weights)</td></tr>
+<tr><td>Size</td><td><strong>~744B total parameters</strong> (you remembered "800-something" — the confirmed figure is 744B; a few outlets round to 753–754B counting MTP/indexer extras) · <strong>~40B active per token</strong> · 78 layers (3 dense + 75 MoE) + 1 multi-token-prediction layer · 256 routed experts, top-8 + 1 shared</td></tr>
+<tr><td>Attention</td><td>MLA (kv_lora_rank 512, DeepSeek-style compressed KV) + <strong>DSA sparse attention</strong> (lightning indexer, top-2048 tokens) with <strong>IndexShare</strong> — indexers on a subset of layers instead of all 78 (~2.9× attention-FLOP cut at 1M)</td></tr>
+<tr><td>Context</td><td><strong>1,048,576 tokens</strong> (GLM-5 and 5.1 were 200K)</td></tr>
+<tr><td>Standing</td><td>Strongest open-weight coding/agentic model as of mid-2026 (SWE-bench Pro 62.1 — above GPT-5.5's 58.6; Terminal-Bench 2.1 81.0, within a few points of Opus 4.8)</td></tr>
+<tr><td>MLX conversions</td><td>mlx-community 4-bit ≈ <strong>418 GB</strong>, MXFP4 ≈ <strong>395 GB</strong>, DQ4plus-q8 ≈ 465 GB (512 GB-tuned mix), 8-bit MXFP8 ≈ 790 GB, bf16 ≈ 1,488 GB; community 2-bit GGUF ≈ 231–241 GB; inferencerlabs Q4.8 + an MTP draft model for speculative decoding</td></tr>
+</table></div>
+
+<h3>7.2 What it does on real Apple hardware today</h3>
+<ul>
+<li><strong>Single 512 GB M3 Ultra (the used-market box):</strong> 4-bit ≈ <strong>15–21 tok/s generation</strong>, ~114–213 tok/s prompt processing depending on runtime and context. This is the current sweet spot and it works today at short-to-medium context.</li>
+<li><strong>96 GB-class machines:</strong> not in this game at meaningful quality (§6) — 4-bit needs ~99–105 GB/node even split four ways.</li>
+<li><strong>Multi-node RDMA:</strong> embarrassingly, there is <em>no good published multi-node GLM-5.x number yet</em> — the one datapoint is a bug report (0.27 tok/s, mlx #3402, MXFP4 distributed path) versus 15–16 single-node. GLM-5.2 shares DeepSeek V3.2's architecture, whose 671B sibling does 16.9–32.5 tok/s on 4-node RDMA clusters — that's the calibrated expectation once the distributed path is fixed.</li>
+</ul>
+
+<h3 id="longctx">7.3 The 1M-token context: memory says yes, physics says wait</h3>
+<p>Two separate questions hide inside "can I run 1M context":</p>
+<p><strong>(a) Does it fit?</strong> Yes, on the right cluster — because MLA compresses the KV cache to a 576-element latent per token per layer. At 1M tokens that's ~<strong>88–92 GB in bf16, ~44–46 GB in fp8</strong> (mlx-lm supports quantized KV via <code>--kv-bits 8</code>). One critical subtlety our verification pass surfaced: <strong>under tensor parallelism the MLA latent cache replicates on every node</strong> (the single latent head can't be split across ranks — confirmed by the TPLA/Helix literature), so each node pays the full KV bill; under pipeline parallelism KV divides with the layers. Concretely: 4× 512 GB TP with 8-bit weights = 186 GB weights + ~46–92 GB KV + workspace per node — comfortable. A 96 GB node in any topology cannot hold 1M-token GLM-5.2 KV plus a useful weight shard in TP mode; in proportional pipeline mode it squeaks in on paper (§7.4).</p>
+<p><strong>(b) Can you wait for it?</strong> Mostly no. Prefill is compute-bound: anchored to measured GLM-5.2 prefill rates on an M3 Ultra (~114–213 tok/s, degrading with depth), a cold 1M-token prompt costs <strong>~1.3–2.4 hours</strong> on one machine. And here is the part almost nobody says out loud: <strong>clustering barely rescues prefill today.</strong> Tensor parallelism does boost prompt processing (+161–231% at 4 nodes on the 5-node rig) — but distributed <em>long</em>-context prefill is where the young stack is weakest: MLX's distributed path lacks chunked prefill, Metal's 60-second command-buffer watchdog kills monolithic long prefills, pipeline prefill has failed past ~1,500 tokens in public testing (mlx #2990), and single-node runs have OOM'd near ~176K real-world (mlx #1480). The engineered answer — EXO's prefill/decode disaggregation, pairing a compute-heavy box (their demo: NVIDIA DGX Spark, 3.8× the M3 Ultra at prefill) with Macs for bandwidth-heavy decode, 2.8× end-to-end — ships, but it means buying a second kind of hardware.</p>
+<p><strong>Practical ceiling in July 2026:</strong> interactive use is comfortable to ~16–32K, tolerable to ~128K if you amortize with <code>mlx_lm.cache_prompt</code> (prefill once to disk, reuse forever — this is the actual pro move for "load my whole repo" workflows), and batch-only beyond that. GLM-5.2's DSA makes long context ~linear-ish rather than quadratic, and its MTP layer gives a measured 1.5–2.6× decode boost via speculative decoding — the ingredients for real 1M-context Mac inference exist; the plumbing is 6–12 months of software maturity behind the memory capacity. If 1M-interactive is the actual requirement today, the honest answer is a rented GPU pod, not any Mac cluster.</p>
+
+<h3 id="fix">7.4 "So fix it" — what's actually broken in the open code, and what an AI agent can do about it</h3>
+<p>Since every layer above the driver is open source, we didn't stop at "there are correctness reports." We read the code, fetched the pending patches, and diagnosed the failure mechanism. This is the level of specificity the open-source story makes possible:</p>
+
+<h4>Bug 1 — GLM-5.2 degrades past ~2K tokens on stock mlx-lm: root cause identified, fix exists, unmerged</h4>
+<ul>
+<li><strong>Mechanism:</strong> mlx-lm's DSA implementation (<code>deepseek_v32.py</code>, which <code>glm_moe_dsa.py</code> subclasses) instantiates a lightning indexer on <em>every</em> layer. GLM-5.2's IndexShare design only carries indexer weights on a <em>subset</em> of layers (a per-layer <code>indexer_types</code> schedule in its config). The indexer is also a no-op below its top-k: <code>if k.shape[2] &lt;= self.index_topk: return None</code> with <code>index_topk = 2048</code>. Put together: <strong>below ~2,048 tokens the model runs dense attention and looks perfect; beyond it, sparse selection activates on layers whose indexer state doesn't match the checkpoint's schedule, and generation quality collapses</strong> — matching the community's "coherent to ~2,200 tokens" reports to the token.</li>
+<li><strong>The fix already exists as code:</strong> <a href="https://github.com/ml-explore/mlx-lm/pull/1412">mlx-lm PR #1412, "Support per-layer DSA indexer schedule (GLM-5.2)"</a> (June 17, 2026 — one day after the weights dropped), an ~89-line diff + tests that reads <code>indexer_types</code> and builds indexers only where the checkpoint has them. It is unmerged as of July 16. We fetched it into a local clone in one command (<code>git fetch origin pull/1412/head:pr1412</code>) and read the whole diff — any competent engineer or AI coding agent can apply it to a local install today and validate it with logprob-parity checks against the HF reference at 4K/16K/64K.</li>
+<li><strong>Related, already fixed on main but NOT in any pip release:</strong> the DSA indexer RoPE style was hardcoded; commit <code>2ed2231</code> (#1431, June 25) made it per-model (GLM interleaved, DeepSeek V3.2 not). The latest mlx-lm release tag, v0.31.3, dates to April 22 — <strong>pip users are three months behind main on GLM-5.2 fixes.</strong> Installing mlx-lm from git main (+ PR #1412) is currently the correct GLM-5.2 setup.</li>
+</ul>
+
+<h4>Bug 2 — distributed MXFP4 slowness (mlx #3402): the 0.27 tok/s cluster embarrassment</h4>
+<p>GLM-5.1/5.2's MXFP4 conversions hit a pathological slow path under the distributed backend. It's an open performance bug in the MIT-licensed layer — trackable, bisectable, and fixable without Apple's involvement; until it's resolved, use the standard 4-bit/DQ4 conversions for multi-node work.</p>
+
+<h4>Capability gap — uneven (96 GB + 512 GB) tensor parallelism: feasible, ~150–400 lines, nobody's written it yet</h4>
+<p>We verified this at the source level rather than speculating:</p>
+<ul>
+<li>MLX's sharding primitive already supports <strong>fractional split points</strong> (<code>python/mlx/nn/layers/distributed.py</code>: "<em>Equivalent to mx.split but allows for fractional segments</em>").</li>
+<li>The TP forward path uses <strong>only <code>all_sum</code></strong> (row-parallel partial sums) — an all-reduce is shape-identical regardless of how unevenly the input dimension was split, so <em>the collectives need zero changes</em> for uneven shards.</li>
+<li>What hardcodes evenness is mlx-lm's per-model <code>shard()</code> methods (<code>num_heads //= group.size()</code>, rank-indexed equal slices) and the MoE expert splits. Generalizing to a per-rank fraction list — snapped to attention-head and quantization-group boundaries — is a contained, pure-Python change on the order of 150–400 lines, with EXO's <code>test_tp_bit_exact.py</code> as a ready-made validation harness.</li>
+<li>And the proportional idea already ships in one mode: <strong>EXO's pipeline placement allocates layers proportionally to each node's free RAM</strong> (<code>allocate_layers_proportionally()</code> in <code>placement_utils.py</code> — largest-remainder division, per-node fit checks). A 96 GB + 512 GB pair running GLM-5.2 MXFP4 in EXO pipeline mode gets ~12 of 78 layers on the small node (~61 GB weights + its layers' KV) — <em>this works within shipping software today</em>; what you give up vs TP is the per-token speedup (pipeline ≈ capacity, not speed, for a single stream).</li>
+</ul>
+<div class="opinion"><span class="tag">The honest fixability verdict</span>
+<p>Everything between your prompt and the wire is open and practically repairable: the GLM-5.2 schedule fix exists and applies in minutes; the RoPE fix just needs a release; uneven TP is a real but modest engineering project any strong agentic coding setup could deliver and bit-exact-validate; proportional pipeline already ships in EXO. What no amount of agent labor can touch: the <code>AppleThunderboltRDMA</code> driver's 100-memory-region cap, the 10-QP limit, and any protocol change Apple makes between macOS versions — those live below the verbs line and move only when Apple moves. Plan around that boundary and the platform is remarkably self-serviceable.</p>
+</div>
+<h2 id="buying">8. Should you buy the 96 GB M3 Ultra right now? (the opinionated part)</h2>
+
+<h3>What the market actually looks like on July 16, 2026</h3>
+<div class="tblwrap"><table>
+<tr><th>Option</th><th class="num">Price today</th><th>RAM · bandwidth</th><th>Notes</th></tr>
+<tr><td><strong>Mac Studio M3 Ultra 28c/60c, new</strong> (the machine you asked about)</td><td class="num"><strong>$5,299</strong></td><td>96 GB · 819 GB/s</td><td>Was $3,999 until June 25. 96 GB is the <em>only</em> memory config left (512 GB pulled ~Mar 5; 256 GB pulled May 5). Ship times 9–14 weeks — flagship configs quote into October.</td></tr>
+<tr><td>Mac Studio M3 Ultra 32c/80c, new</td><td class="num">≈$6,799</td><td>96 GB · 819 GB/s</td><td>+$1,500 buys 33% more GPU (prefill) — same bandwidth, same 96 GB cap.</td></tr>
+<tr><td>Mac Studio M4 Max, new</td><td class="num">$2,499</td><td>≤96 GB · 546 GB/s</td><td>4× TB5 (rear only). Cheapest new RDMA-capable desktop; 2/3 the bandwidth.</td></tr>
+<tr><td>MacBook Pro 16" M5 Max, new</td><td class="num">$4,399+</td><td>≤128 GB · ~614 GB/s</td><td>3× TB5; shipped Mar 2026. The laptops kept their 128 GB option when the desktops lost theirs. A real (if unproven — no published cluster runs yet) RDMA node.</td></tr>
+<tr><td>M3 Ultra 256 GB, used/refurb</td><td class="num">listed ≈ retail+</td><td>256 GB · 819 GB/s</td><td>Apple refurb appears intermittently; third-party stock (B&amp;H etc.) largely dry.</td></tr>
+<tr><td><strong>M3 Ultra 512 GB, used</strong></td><td class="num"><strong>$11,800–12,400 asks</strong></td><td>512 GB · 819 GB/s</td><td>Swappa asks now sit <em>at or above</em> the original $9.5–11.9K retail; eBay has ~2× outliers. The DRAM crisis turned these into appreciating assets.</td></tr>
+<tr><td>Wait for M5 Ultra Studio</td><td class="num">unknown</td><td>rumored ≤768 GB tested · ~1 TB/s</td><td>Gurman-grade rumor: ~October 2026, delayed by the memory shortage; whether ≥512 GB configs actually ship (and at what "RAMageddon" price) is genuinely uncertain.</td></tr>
+</table></div>
+
+<h3>The verdict</h3>
+<div class="opinion"><span class="tag">Recommendation</span>
+<p><strong>Buy the 96 GB M3 Ultra now only if a 96 GB Mac is worth $5,299 to you on its own, this year, running 70–120B-class models at excellent speed.</strong> It fully supports RDMA today and will cluster with your future M5/M6 Mac (§9). But do not buy it as a <em>down payment on the GLM-5.2-class frontier</em> — the math in §6 and §7 is unforgiving: even four of them can't hold GLM-5.2 at 4-bit under today's even sharding, and in a future 96 GB + 512 GB pair it contributes a modest ~16% memory slice that mostly rides along in pipeline mode (real, but not transformative — §7.4).</p>
+<p>If the endgame is frontier-MoE-at-home, the moves that actually serve it, in order of my preference:</p>
+<ol>
+<li><strong>Wait ~3 months for the M5 Ultra Studio</strong> (expected ~Oct 2026). If it ships ≥512 GB you buy the real cluster foundation with ~1 TB/s bandwidth and TB5; if the DRAM crisis kills its high-RAM configs, that fact alone tells you this niche is moving to used hardware, and you shop accordingly. The M3 Ultra you'd buy today will still be sold then (there's no successor in its price band yet), so waiting costs you little except time.</li>
+<li><strong>Hunt a used/refurb 512 GB M3 Ultra at ≤ $11K.</strong> One box runs GLM-5.2 4-bit at ~15–21 tok/s <em>today</em>, no cluster, no cables, no green-driver roulette — and it's the proven, demo-famous configuration. Painful price, but it's the single most capable local-AI machine money currently buys, and the market says it's holding value.</li>
+<li><strong>Two M4 Max Studios ($4,998) or two 128 GB M5 Max MacBook Pros</strong> if you want to learn the cluster stack cheaply now: 2× 96 GB runs Qwen3-235B/MiniMax-M2.7 at 4-bit over RDMA, teaches you everything, and resells.</li>
+<li>Buy the 96 GB M3 Ultra <em>if option 2's price offends you and 120B-class local models cover your real workloads</em> — it's a genuinely great machine at a genuinely worse price than four months ago. Just buy it for what it is.</li>
+</ol>
+<p>What I would <em>not</em> do: pay $5,299 in July for a machine whose headline trick (frontier-model clustering) requires memory configs Apple no longer sells, three months before Apple's next attempt at exactly this product category. The one scenario that flips me: if your workload is <em>today's</em> 96 GB-class models and the machine pays for itself now — then the RDMA future is pure upside on a purchase that already made sense.</p>
+</div>
+
+<p class="small">Context for the price anger: this is not Apple margin-grabbing in isolation — Q1 2026 DRAM contracts rose 90–95% QoQ (a record), Q2 ~+70%, Q3 forecast +13–20%; LPDDR5X roughly tripled since early 2025; Tim Cook called memory prices "unsustainable" and the hikes "unavoidable" (WSJ, ~June 17). Every RAM-heavy machine on the market moved the same direction; Apple just moved the most visibly by deleting its biggest configs.</p>
+<h2 id="future">9. Future-proofing: will an M5/M6 Mac cluster with your M3 Ultra?</h2>
+
+<h3>9.1 The compatibility gates, ranked by realness</h3>
+<div class="tblwrap"><table>
+<tr><th>Gate</th><th>Verdict</th><th>Evidence</th></tr>
+<tr><td><strong>Physical port</strong></td><td><span class="pill yes">Non-issue</span> for any big-RAM Mac</td><td>RDMA requires Thunderbolt 5. Every Max/Ultra-tier chip since M4 ships TB5 (M4 Pro/Max, M5 Pro/Max confirmed with dedicated on-chip TB5 controllers); only base-tier chips (M4, M5, M5 MacBook Air) stay on TB4. A future 512 GB-class machine is by definition Max/Ultra-tier. The M2 Ultra (TB4) is explicitly out — it's the bus, not the chip year.</td></tr>
+<tr><td><strong>Chip generation mixing</strong></td><td><span class="pill yes">Supported</span></td><td>Apple gates on "Apple silicon + TB5 + macOS 26.2," never on generation parity. The verbs/UC-QP wire semantics are chip-agnostic. Mixed clusters are demonstrated in practice (M3 Ultra + M4 Pro mini documented; Geerling's own famous cluster mixed 512 GB and 256 GB nodes; EXO explicitly supports mixed models/generations). No same-generation requirement exists in TN3205, the JACCL source, or any issue tracker we searched.</td></tr>
+<tr><td><strong>Memory-size mismatch (96 GB + 512 GB)</strong></td><td><span class="pill mix">Works, with strategy</span></td><td>RDMA doesn't care. Sharding does: stock even TP is bounded by the smaller node (§7.4); EXO's proportional pipeline uses the full 608 GB today; uneven TP is a feasible open-source patch away. Your 96 GB box will contribute its RAM — just proportionally, not magically.</td></tr>
+<tr><td><strong>Speed mismatch (819 GB/s vs ~1 TB/s-class)</strong></td><td><span class="pill mix">Mild tax</span></td><td>In TP the slowest node paces each token (an M3 Ultra would cap a ~1 TB/s M5 Ultra at ~819-equivalent, i.e., the pair lands nearer 2× M3 Ultra than 2× M5 Ultra); in proportional pipeline each node's time ∝ its share/bandwidth, so a smart split hides most of it. The M3 Ultra's 819 GB/s is the second-best bandwidth Apple has ever shipped — it will not embarrass a mixed cluster for years.</td></tr>
+<tr><td><strong>macOS version parity</strong></td><td><span class="pill mix">The real operational constraint</span></td><td>Not an Apple-documented rule, but EXO requires exact version match and there's a concrete mechanism (26.3 changed JACCL frame sizing). Practical consequence: <strong>cluster nodes update together, so every member must be able to run a common macOS.</strong> This is where longevity math lives — see 9.2.</td></tr>
+</table></div>
+
+<h3 id="longevity">9.2 The support-window question you asked: how long until Apple abandons the M3 Ultra?</h3>
+<p>The mechanics that matter: (1) a Mac's <em>maximum</em> macOS is set by Apple's support policy — historically ~7–8 years of major releases from introduction, then ~2 more years of security updates; (2) a new Mac's <em>minimum</em> macOS is whatever it ships with — you can never downgrade a Mac below its birth OS; (3) an RDMA cluster needs all nodes on one version. So a cluster of machines bought in different years lives inside the <strong>overlap window</strong>: newest node's floor ≤ shared version ≤ oldest node's ceiling.</p>
+<div class="tblwrap"><table>
+<tr><th>Machine</th><th>Ships with (floor)</th><th>Projected last major macOS (ceiling)</th><th>Overlap with M3 Ultra (2025)</th></tr>
+<tr><td>Mac Studio M3 Ultra (Mar 2025)</td><td>macOS 15.3</td><td>~macOS 32–33 (≈2032–33) on the 7–8-year pattern; macOS 27 already confirmed to keep it (supports Mac Studio 2022+, i.e., even M1 Max/Ultra Studios are still in)</td><td>—</td></tr>
+<tr><td>M5-gen Mac (2026)</td><td>macOS 26.x</td><td>~macOS 33–34</td><td><strong>~2032-33 — six-plus years of shared versions.</strong> Effectively a non-issue for this pairing.</td></tr>
+<tr><td>M6/M7-gen Mac (2027–28)</td><td>macOS 27–28</td><td>~macOS 34–35</td><td>~2032-33 — still 4–6 years of shared versions before the M3 Ultra ages out.</td></tr>
+<tr><td>Hypothetical 2031 Mac</td><td>macOS 31</td><td>—</td><td>Narrow: only macOS 31–32ish overlap. This is the horizon where mixing a 2025 Mac with brand-new hardware gets tight.</td></tr>
+</table></div>
+<p>Two more findings that de-risk the near term: Apple is treating this as a strategic platform feature, not an experiment — RDMA/JACCL got two WWDC 2026 sessions, Apple's Private Cloud Compute now runs on its own M5-based servers, and macOS 26.3 already shipped driver improvements. And macOS 27 dropping only Intel machines means no Apple Silicon Mac has <em>ever</em> been dropped from macOS yet — the 7–8-year projection is if anything conservative.</p>
+
+<h3>9.3 After Apple stops: can you (and your AI agents) keep it alive?</h3>
+<p>This was your sharpest question, and the honest answer splits along the same open/closed line as §3:</p>
+<div class="tblwrap"><table>
+<tr><th>Scenario at M3 Ultra end-of-support (~early 2030s)</th><th>Viable?</th><th>Why</th></tr>
+<tr><td><strong>Freeze the cluster on its last common macOS and keep running</strong></td><td><span class="pill yes">Yes — the default plan</span></td><td>An inference cluster is an appliance. Nothing in local MLX inference phones home; a LAN-only, firewalled cluster on a frozen macOS keeps working indefinitely. The closed layer (driver + librdma) is frozen-but-functional; you stop getting driver fixes you weren't entitled to anyway.</td></tr>
+<tr><td><strong>Keep the open stack current on that frozen macOS</strong></td><td><span class="pill yes">Yes — and this is where AI agents genuinely shine</span></td><td>New model architectures land in mlx-lm as <em>self-contained Python files</em> (GLM-5 support was one file subclassing another — we read it); backporting a new architecture to a pinned mlx is exactly the kind of contained, testable task agents already do well. MLX core still supports macOS 14 today (wheels target 14.0/15.0/26.2), so the precedent is long floors. JACCL is MIT: if a future MLX drops your OS, you fork at the last good tag and graft model support forward. License-wise (MIT/Apache-2.0) this is unambiguous.</td></tr>
+<tr><td><strong>Patch the version-parity problem itself</strong></td><td><span class="pill yes">Mostly</span></td><td>The known 26.2↔26.3 incompatibility lives in JACCL's open buffer-sizing logic (we found the OS-version gate in the source) — an agent can patch JACCL to negotiate a common frame size across mixed versions. Only if Apple changes the <em>closed</em> wire format between versions does parity become unfixable from outside — no evidence of that so far.</td></tr>
+<tr><td><strong>Add brand-new Macs to a frozen old cluster</strong></td><td><span class="pill no">No</span></td><td>A new Mac can't run macOS older than its birth version. This is the one hard wall: long-term, you extend a cluster with machines from within the overlap window (used market), not with whatever Apple sells that year.</td></tr>
+<tr><td><strong>Escape hatch: run Linux on the hardware</strong></td><td><span class="pill no">Not for RDMA</span></td><td>Asahi Linux still trails on M3/M4-class support and has no TB5 RDMA story; the open <code>thunderbolt-ibverbs</code> project proves the concept on AMD boxes but doesn't transfer to Apple's controller. Treat Linux as a way to reuse the silicon someday, not to preserve the cluster.</td></tr>
+</table></div>
+<div class="opinion"><span class="tag">Opinionated bottom line</span>
+<p>Buy Apple Silicon for this and you are betting on a <em>frozen-appliance endgame</em>, and it's a good bet: the open layers (where all the model-chasing happens) are architecturally easy for AI agents to maintain forever on a pinned OS; the closed layer only needs to keep doing in 2032 what it verifiably does in 2026. The genuine long-term risks are narrow and nameable: driver-level caps Apple never lifts, a closed wire-format change that splits mixed-version clusters, and the birth-OS wall when adding future machines. None of them threaten a matched pair of 2025–2027 Macs within the next six-plus years.</p>
+</div>
+<h2 id="setup">10. Practical setup, commands, and the gotcha list</h2>
+
+<h3>The golden path (2–4 Mac Studios)</h3>
+<pre><code># 0. Buy certified TB5 cables — passive ≤1 m carries full 80 Gbps.
+#    Apple's own 1 m TB5 Pro cable is $69; OWC/Cable Matters 2 m active ≈ $80.
+#    2 m is the longest certified TB5 cable that exists. Plan your desk accordingly.
+#    Full mesh: 2 Macs = 1 cable · 3 = 3 · 4 = 6 cables (3 ports/Mac).
+
+# 1. On EVERY node: boot into macOS Recovery (hold power → Options → Terminal):
+rdma_ctl enable        # cannot be done over SSH/MDM — physical access, by design
+# reboot, then verify (expect one rdma_enX per TB5 port; six on an M3 Ultra):
+ibv_devices
+
+# 2. On every node: System Settings → Network → Thunderbolt Bridge → Make Inactive
+#    (TN3205: bridged loops otherwise flood CPU). Also: disable idle sleep, enable
+#    auto-login and "start up after power failure" for headless cluster life.
+
+# 3. Same macOS version on ALL nodes (EXO: "even beta version numbers"). Same
+#    mlx/mlx-lm versions too. pip install mlx mlx-lm  (macOS-26.2+ wheel has JACCL).
+
+# 4. Let MLX map and configure the mesh over SSH:
+mlx.distributed_config --verbose --hosts m1,m2,m3,m4 --over thunderbolt \
+    --backend jaccl --auto-setup --output hosts.json
+# (add --dot to render your cabling as a graph and catch miswires)
+
+# 5. Run something enormous:
+mlx.launch --backend jaccl --hostfile hosts.json \
+    --env MLX_METAL_FAST_SYNCH=1 -- \
+    python -m mlx_lm chat --model mlx-community/Qwen3-235B-A22B-Instruct-2507-4bit
+
+# Or skip 4–5 entirely: install the EXO app on each Mac and let it discover,
+# shard, and serve (OpenAI/Anthropic/Ollama-compatible endpoints) with a dashboard.</code></pre>
+
+<h3>The gotcha list (each of these has bitten real users)</h3>
+<ul>
+  <li><strong>Don't use the TB5 port next to the Ethernet jack on a Mac Studio for RDMA</strong> (EXO ships this warning in its README). With six ports and a 4-node mesh needing three, you can simply avoid it.</li>
+  <li><strong>macOS version parity is a real operational rule, not superstition.</strong> Apple doesn't document it, but EXO requires exact-match versions for RDMA discovery, and there's a concrete mechanism: macOS 26.3 changed JACCL's frame handling (512 KB vs 4 KB buffers — visible as an OS-version gate in the JACCL source), so mixed 26.2/26.3 nodes genuinely misbehave. Update all nodes together.</li>
+  <li><strong>The driver is young.</strong> Known failure modes: SIGSEGV in <code>ibv_reg_mr_iova2</code> (exo #1066/#1843), the ~100-memory-region cap per device (mlx #3162 — the main multi-node scaling ceiling), protection-domain exhaustion after repeated re-initialization (reboot fixes it; configure the mesh once per boot), and Metal's 60 s GPU watchdog killing pipeline-parallel on 405B-class dense models. A power cycle is the universal remedy; testers keep Ansible reboot scripts handy.</li>
+  <li><strong>No hubs, no docks, no switches.</strong> RDMA is point-to-point; no TB5 network switch exists at any price. Mesh size is bounded by ports and cables: ~5 Macs is the largest fully-meshed RDMA cluster publicly demonstrated (10 cables); TN3205 itself illustrates 4-node mesh and a ring beyond that.</li>
+  <li><strong>TB4/older Macs can join an EXO cluster but silently fall back to TCP</strong> — they work, they're just 100× higher latency and will drag tensor-parallel decode. M3-generation MacBook Pros are TB4; they are not RDMA nodes.</li>
+  <li><strong>Raise the GPU wired limit on small-RAM nodes</strong> (<code>sudo sysctl iogpu.wired_limit_mb=90112</code> on 96 GB) or macOS will cap MLX at ~75% of RAM.</li>
+  <li><strong>Security posture:</strong> <code>rdma_ctl enable</code> relaxes Thunderbolt DMA protections machine-wide (that's why it lives in Recovery). Claims of "built-in RDMA encryption" circulating online are fabricated — the security model is physical cables you control. Don't enable it on a laptop that travels.</li>
+</ul>
+<h2 id="sources">11. Sources &amp; methodology</h2>
+
+<h3>Methodology</h3>
+<p>Research date: July 16, 2026. Fourteen parallel investigation passes (nine broad-sweep, five adversarial-verification) plus a dedicated source-code audit. We cloned <code>ml-explore/mlx</code> (v0.32.0), <code>ml-explore/mlx-lm</code> (main + PR #1412 fetched via <code>git fetch origin pull/1412/head</code>), and <code>exo-explore/exo</code>, and read the JACCL RDMA implementation, git history, release tags, licenses, EXO's placement/auto-parallel code, and its 123-model catalog first-hand. Apple's TN3205 was recovered near-verbatim via its documentation JSON endpoint and an independent mirror. Community evidence spans English, Chinese (Bilibili, Zhihu, 36kr, V2EX, sspai, ifanr, 凤凰网), and Japanese sources. Claims that could not be independently confirmed are labeled in place; several circulating "facts" were affirmatively debunked (§3). Benchmark charts reproduce Jeff Geerling's published measurements, read directly from the chart assets EXO ships in its repository.</p>
+
+<h3>Primary — Apple</h3>
+<ul class="srcs">
+<li><a href="https://developer.apple.com/documentation/technotes/tn3205-low-latency-communication-with-rdma-over-thunderbolt">TN3205: Low-latency communication with RDMA over Thunderbolt</a> — the authoritative spec (published Mar 19, 2026; updated Apr 13, 2026)</li>
+<li><a href="https://developer.apple.com/documentation/macos-release-notes/macos-26_2-release-notes">macOS 26.2 release notes</a> — the original RDMA announcement (feature 164123391; shipped Dec 12, 2025, build 25C56)</li>
+<li><a href="https://developer.apple.com/videos/play/wwdc2026/233/">WWDC 2026 Session 233: Explore distributed inference and training with MLX</a> · <a href="https://developer.apple.com/videos/play/wwdc2026/232/">Session 232: agentic AI on Mac</a></li>
+<li><a href="https://www.apple.com/newsroom/2025/03/apple-unveils-new-mac-studio-the-most-powerful-mac-ever/">Mac Studio launch release (Mar 2025)</a> · <a href="https://www.apple.com/newsroom/2025/03/apple-reveals-m3-ultra-taking-apple-silicon-to-a-new-extreme/">M3 Ultra announcement</a> · <a href="https://www.apple.com/mac-studio/specs/">Mac Studio tech specs</a></li>
+<li><a href="https://machinelearning.apple.com/research/neurips-2025">Apple ML Research — NeurIPS 2025</a> (1T-parameter model on 4× M3 Ultra) · <a href="https://developer.apple.com/machine-learning/whats-new/">AI &amp; ML "What's New"</a></li>
+<li><a href="https://support.apple.com/guide/security/direct-memory-access-protections-seca4960c2b5/web">Apple Platform Security: DMA protections</a> (why <code>rdma_ctl</code> lives in Recovery)</li>
+</ul>
+
+<h3>Primary — source code (read directly)</h3>
+<ul class="srcs">
+<li><a href="https://github.com/ml-explore/mlx">ml-explore/mlx</a> — JACCL at <code>mlx/distributed/jaccl/</code> (rdma.cpp, mesh_impl.h, ring_impl.h, README), MIT; PR <a href="https://github.com/ml-explore/mlx/pull/2808">#2808</a> (RDMA backend, Dec 17, 2025; first shipped in v0.30.1)</li>
+<li><a href="https://github.com/ml-explore/mlx-lm">ml-explore/mlx-lm</a> — <code>deepseek_v32.py</code>/<code>glm_moe_dsa.py</code> (DSA indexer, <code>index_topk=2048</code>), <code>sharded_load</code>, even-split <code>pipeline()</code>; PR <a href="https://github.com/ml-explore/mlx-lm/pull/1412">#1412</a> (per-layer indexer schedule, unmerged); commit 2ed2231 / <a href="https://github.com/ml-explore/mlx-lm/pull/1431">#1431</a> (indexer RoPE fix, on main, unreleased as of v0.31.3)</li>
+<li><a href="https://github.com/exo-explore/exo">exo-explore/exo</a> — Apache-2.0, v1.0.71; <code>placement_utils.py::allocate_layers_proportionally</code> (memory-proportional pipeline), placement divisibility rules (hidden_size &amp; KV heads), RDMA gating tests, 123 model cards incl. GLM-5/5.1, DeepSeek V4 (1M ctx), Kimi K2.7</li>
+<li><a href="https://github.com/ml-explore/mlx/blob/main/docs/src/usage/distributed.rst">MLX distributed docs</a> · <a href="https://ml-explore.github.io/mlx/build/html/usage/distributed.html">rendered</a></li>
+</ul>
+
+<h3>Benchmarks &amp; hands-on</h3>
+<ul class="srcs">
+<li><a href="https://www.jeffgeerling.com/blog/2025/15-tb-vram-on-mac-studio-rdma-over-thunderbolt-5/">Jeff Geerling — "1.5 TB of VRAM on Mac Studio"</a> (canonical 4-node benchmarks; Apple-loaned 2×512 GB + 2×256 GB) · <a href="https://news.ycombinator.com/item?id=46248644">HN thread</a></li>
+<li><a href="https://github.com/guruswami-ai/mlx-benchmarks/blob/main/docs/FINDINGS.md">guruswami-ai/mlx-benchmarks FINDINGS.md</a> — the most rigorous public dataset: 5× M3 Ultra 512 GB, macOS 26.3.1, 200+ configs (TP/PP scaling, prefill vs decode, bandwidth ceilings, RDMA fragility notes)</li>
+<li><a href="https://github.com/theNetworkChuck/mac-studio-cluster">NetworkChuck cluster repo</a> (2 TB build, power draw, cost tables — with mislabeled "M4 Ultra" nodes) · <a href="https://github.com/alexziskind1/mlx-jaccl-cluster">Alex Ziskind's mlx-jaccl-cluster</a></li>
+<li><a href="https://gist.github.com/JewelsHovan/0f32f7f4ee3dc781e8793663b724c9dc">Heterogeneous cluster deep-dive gist</a> (M3 Ultra + M4 Pro mini; same-macOS rule; port-next-to-Ethernet gotcha)</li>
+<li><a href="https://github.com/ml-explore/mlx/discussions/2990">mlx #2990</a> (5-node mesh; PP≈TP within 2.3%) · <a href="https://github.com/ml-explore/mlx/issues/3207">#3207</a> (3.5–3.8 GB/s measured; 7.4 GB/s 3-node) · <a href="https://github.com/ml-explore/mlx/issues/3162">#3162</a> (AppleThunderboltRDMA ~100-MR cap) · <a href="https://github.com/ml-explore/mlx/issues/3402">#3402</a> (GLM MXFP4 distributed slowness) · exo issues <a href="https://github.com/exo-explore/exo/issues/1066">#1066</a>/<a href="https://github.com/exo-explore/exo/issues/1843">#1843</a>/<a href="https://github.com/exo-explore/exo/issues/2067">#2067</a> (RDMA crash modes)</li>
+<li><a href="https://x.com/exolabs/status/2001817753276064122">EXO: 300 µs → 3 µs launch thread</a> · <a href="https://blog.exolabs.net/nvidia-dgx-spark/">EXO: prefill/decode disaggregation (DGX Spark + M3 Ultra, 2.8×)</a> · <a href="https://creativestrategies.com/research/running-a-1t-parameter-model-on-a-40k-mac-studio-cluster/">Creative Strategies: 1T on a $40K cluster</a></li>
+<li>Chinese-language: <a href="https://www.bilibili.com/video/BV18wZjBuEUB/">Bilibili 4× M3 Ultra build tutorial</a> · <a href="https://www.ifanr.com/1633226">ifanr: dual-DeepSeek 2 TB demo</a> · <a href="https://sspai.com/post/101711">sspai deep-dive</a> · <a href="https://www.36kr.com/p/3209668546741382">36kr: single-box 671B &lt;200 W</a> · <a href="https://i.ifeng.com/c/8pJOoKa1vdj">凤凰网: +122.6% with RDMA</a> · <a href="https://www.v2ex.com/t/1119191">V2EX first-hand threads</a></li>
+</ul>
+
+<h3>Market, models &amp; context</h3>
+<ul class="srcs">
+<li>Store-change timeline: <a href="https://www.macrumors.com/2026/03/05/mac-studio-no-512gb-ram-upgrade/">512 GB pulled (Mar 5)</a> · <a href="https://www.macrumors.com/2026/05/05/apple-mac-studio-mac-mini-ram-cuts/">256 GB + line-wide cuts (May 5)</a> · <a href="https://www.tomshardware.com/desktops/apple-quietly-axes-128gb-mac-studio-amid-supply-constraints-and-local-ai-frenzy-highest-memory-capacity-reduced-to-96gb-two-months-after-discontinuation-of-512gb-model">Tom's Hardware: line maxes at 96 GB</a> · <a href="https://www.macrumors.com/2026/06/25/apple-just-increased-prices/">June 25 price hikes</a> · <a href="https://www.macrumors.com/2025/03/05/maxed-out-m3-ultra-mac-studio-14099/">launch pricing</a></li>
+<li>DRAM crisis: <a href="https://www.trendforce.com/presscenter/news/20260331-12995.html">TrendForce Q1 2026 (+90–95% QoQ)</a> · <a href="https://fortune.com/2026/06/28/apple-mac-price-hikes-memory-chip-shortage-ai-ram-ageddon/">Fortune "RAMageddon"</a> · <a href="https://www.cnn.com/2026/06/25/tech/apple-hikes-the-prices-of-macbooks-and-ipads-because-of-memory-chip-shortage">CNN on the hikes</a> (Cook: "unsustainable," WSJ)</li>
+<li>Roadmap: <a href="https://www.macrumors.com/2026/06/25/m5-ultra-mac-studio-2026/">M5 Ultra ~Oct 2026, 768 GB tested</a> · <a href="https://appleinsider.com/articles/26/06/28/m5-ultra-mac-studio-still-due-in-2026-m7-ultra-in-2028">M7 Ultra 2028</a> · <a href="https://www.macrumors.com/2026/03/26/apple-discontinues-mac-pro/">Mac Pro discontinued</a> · <a href="https://appleinsider.com/articles/26/03/03/m5-pro-14-inch-macbook-pro-vs-m5-14-inch-macbook-pro-compared">M5 Pro/Max MBP (TB5) vs base M5 (TB4)</a></li>
+<li>GLM-5.2: <a href="https://arxiv.org/html/2602.15763v1">GLM-5 technical report (arXiv 2602.15763)</a> · <a href="https://huggingface.co/zai-org">zai-org on Hugging Face</a> · <a href="https://recipes.vllm.ai/zai-org/GLM-5.2">vLLM recipes (743B/39B)</a> · <a href="https://www.interconnects.ai/p/glm-52-is-the-step-change-for-open">Interconnects analysis</a> · <a href="https://simonwillison.net/2026/jun/17/glm-52/">Simon Willison</a> · <a href="https://omlx.ai/benchmarks/itp8fqbb">oMLX benchmark (213.6 pp / 17.7 gen tok/s, M3 Ultra 512 GB)</a></li>
+<li>Interconnect context: <a href="https://newsroom.intel.com/client-computing/intel-introduces-thunderbolt-5-standard">Intel TB5</a> · <a href="https://www.spheron.network/blog/gpu-networking-infiniband-roce-spectrum-x-guide/">IB/RoCE latency survey</a> · <a href="https://blog.hellas.ai/blog/thunderbolt-ibverbs/">thunderbolt-ibverbs ("InfiniBand at home," Linux)</a></li>
+</ul>
+
+<div class="footer">
+<p>Prepared July 16, 2026, for the apple_rdma_research repository. Every load-bearing figure carries its source inline; corrections welcome — the fastest way to check any claim is to follow its link, and the fastest way to check the code claims is <code>git clone</code> + the file/function names given in §3 and §7.4.</p>
+</div>
+
+</div>
+<script>
+function tgl(){
+  var r=document.documentElement;
+  var cur=r.getAttribute('data-theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.setAttribute('data-theme',cur==='dark'?'light':'dark');
+}
+var tip=document.getElementById('tip');
+document.addEventListener('mousemove',function(e){
+  var t=e.target.closest&&e.target.closest('[data-tip]');
+  if(t){tip.textContent=t.getAttribute('data-tip');tip.style.opacity=1;
+    var x=Math.min(e.clientX+14,innerWidth-300),y=e.clientY+16;
+    if(y>innerHeight-70)y=e.clientY-44;
+    tip.style.left=x+'px';tip.style.top=y+'px';
+  } else {tip.style.opacity=0;}
+});
+</script>
+</body>
+</html>
